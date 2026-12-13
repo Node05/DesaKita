@@ -4,6 +4,10 @@ export function formatRupiah(amount) {
   return `Rp ${Number(amount || 0).toLocaleString('id-ID')}`;
 }
 
+export function formatNumber(val) {
+  return Number(val || 0).toLocaleString('id-ID');
+}
+
 export function formatCompactRupiah(val) {
   const num = Number(val || 0);
   if (num >= 1000000000) return `${(num / 1000000000).toFixed(1)} M`;

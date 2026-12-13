@@ -248,6 +248,7 @@ async function getExecutiveDashboard(req, res) {
       cancellationReasonsRes,
       timingRes,
       escrowPayoutsRes,
+      dataQualityRes,
     ] = await Promise.all([
       // 1. Current & Previous period order KPIs (exclude unpaid pending/verifying from admin records)
       pool.query(
@@ -654,6 +655,24 @@ async function getExecutiveDashboard(req, res) {
         `,
         [start, end]
       ),
+
+      // 20. Data Quality, ETL Validation & Reconciliation (Pertemuan 7)
+      pool.query(
+        `
+        SELECT
+          (SELECT COUNT(*)::int FROM umkm) AS total_umkm,
+          (SELECT COUNT(*)::int FROM umkm WHERE NULLIF(TRIM(village), '') IS NOT NULL AND NULLIF(TRIM(district), '') IS NOT NULL) AS complete_umkm_location,
+          (SELECT COUNT(*)::int FROM products) AS total_products,
+          (SELECT COUNT(*)::int FROM products WHERE price > 0 AND category_id IS NOT NULL AND umkm_id IS NOT NULL) AS valid_products,
+          (SELECT COUNT(*)::int FROM products WHERE price <= 0) AS invalid_price_products,
+          (SELECT COUNT(*)::int FROM (SELECT order_code FROM orders GROUP BY order_code HAVING COUNT(*) > 1) dup) AS duplicate_order_codes,
+          (SELECT COUNT(*)::int FROM (SELECT slug FROM umkm GROUP BY slug HAVING COUNT(*) > 1) dup) AS duplicate_umkm_slugs,
+          (SELECT COUNT(*)::int FROM order_items oi LEFT JOIN orders o ON o.id = oi.order_id WHERE o.id IS NULL) AS orphan_order_items,
+          (SELECT COALESCE(SUM(oi.subtotal), 0)::float FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.payment_status = 'paid' AND o.created_at BETWEEN $1 AND $2) AS paid_items_subtotal,
+          (SELECT MAX(created_at) FROM orders) AS last_order_at
+        `,
+        [start, end]
+      ),
     ]);
 
     const om = orderMetricsRes.rows[0];
@@ -929,6 +948,85 @@ async function getExecutiveDashboard(req, res) {
       },
     };
 
+    const dq = dataQualityRes.rows[0] || {};
+    const umkmCompletenessPct =
+      dq.total_umkm > 0 ? Number(((dq.complete_umkm_location / dq.total_umkm) * 100).toFixed(1)) : 100;
+    const productValidityPct =
+      dq.total_products > 0 ? Number(((dq.valid_products / dq.total_products) * 100).toFixed(1)) : 100;
+    const paidOrdersTotal = Number(finMap.paid.amount || 0);
+    const paidItemsSubtotal = Number(dq.paid_items_subtotal || 0);
+    const escrowSum =
+      Number(financialIntelligence.escrow.held.amount || 0) +
+      Number(financialIntelligence.escrow.disbursed.amount || 0);
+    const escrowVariance = Math.abs(Math.round(paidOrdersTotal - escrowSum));
+    const gmvItemsDelta = Math.round(paidOrdersTotal - paidItemsSubtotal);
+
+    const dataQuality = {
+      pipelineMode: 'Real-Time ELT (PostgreSQL OLTP → SQL Aggregation)',
+      lastOrderAt: dq.last_order_at || null,
+      checkedAt: new Date().toISOString(),
+      overallScorePct: Number(
+        (
+          (umkmCompletenessPct +
+            productValidityPct +
+            (dq.duplicate_order_codes === 0 && dq.duplicate_umkm_slugs === 0 ? 100 : 50) +
+            (dq.orphan_order_items === 0 ? 100 : 50) +
+            (escrowVariance <= 1 ? 100 : 50)) /
+          5
+        ).toFixed(1)
+      ),
+      checks: [
+        {
+          id: 'completeness',
+          dimension: 'Completeness',
+          label: 'Kelengkapan Lokasi UMKM (Desa & Kecamatan)',
+          status: umkmCompletenessPct >= 90 ? 'pass' : 'warn',
+          metric: `${dq.complete_umkm_location || 0}/${dq.total_umkm || 0} (${umkmCompletenessPct}%)`,
+          note: 'Memastikan seluruh UMKM memiliki atribut desa & kecamatan untuk hierarki drill-down geografis.',
+        },
+        {
+          id: 'validity',
+          dimension: 'Validity',
+          label: 'Validitas Harga & Relasi Produk',
+          status: (dq.invalid_price_products || 0) === 0 ? 'pass' : 'warn',
+          metric: `${dq.valid_products || 0}/${dq.total_products || 0} valid (${productValidityPct}%)`,
+          note: 'Produk harus memiliki harga > 0, kategori valid, dan terhubung ke UMKM.',
+        },
+        {
+          id: 'uniqueness',
+          dimension: 'Uniqueness',
+          label: 'Bebas Duplikasi Kunci Transaksi & Slug UMKM',
+          status: (dq.duplicate_order_codes || 0) === 0 && (dq.duplicate_umkm_slugs || 0) === 0 ? 'pass' : 'fail',
+          metric: `${(dq.duplicate_order_codes || 0) + (dq.duplicate_umkm_slugs || 0)} duplikat`,
+          note: 'Mencegah penggandaan angka saat JOIN antar tabel transaksi dan UMKM.',
+        },
+        {
+          id: 'consistency',
+          dimension: 'Integrity',
+          label: 'Integritas Relasi Order ↔ Order Items',
+          status: (dq.orphan_order_items || 0) === 0 ? 'pass' : 'fail',
+          metric: `${dq.orphan_order_items || 0} orphan record`,
+          note: 'Memastikan tidak ada item pesanan yang terputus dari transaksi induknya.',
+        },
+        {
+          id: 'reconciliation_escrow',
+          dimension: 'Reconciliation',
+          label: 'Rekonsiliasi Escrow (Held + Disbursed = Paid GMV)',
+          status: escrowVariance <= 1 ? 'pass' : 'warn',
+          metric: escrowVariance <= 1 ? 'Cocok (Selisih Rp 0)' : `Selisih Rp ${escrowVariance.toLocaleString('id-ID')}`,
+          note: `Paid GMV Rp ${Math.round(paidOrdersTotal).toLocaleString('id-ID')} = Ditahan Rp ${Math.round(financialIntelligence.escrow.held.amount).toLocaleString('id-ID')} + Dicairkan Rp ${Math.round(financialIntelligence.escrow.disbursed.amount).toLocaleString('id-ID')}.`,
+        },
+        {
+          id: 'reconciliation_items',
+          dimension: 'Reconciliation',
+          label: 'Rekonsiliasi GMV Order vs Subtotal Item',
+          status: gmvItemsDelta >= 0 ? 'pass' : 'warn',
+          metric: `Item Rp ${Math.round(paidItemsSubtotal).toLocaleString('id-ID')} • Selisih Rp ${Math.abs(gmvItemsDelta).toLocaleString('id-ID')}`,
+          note: 'Selisih positif mencerminkan komponen ongkir/biaya layanan atau potongan voucher pada order.',
+        },
+      ],
+    };
+
     const executiveInsights = buildExecutiveInsights({
       overview: executiveOverview,
       categoryPerformance,
@@ -969,6 +1067,7 @@ async function getExecutiveDashboard(req, res) {
       financialIntelligence,
       operationalIntelligence,
       executiveInsights,
+      dataQuality,
     });
   } catch (err) {
     console.error('[ADMIN SIE ERROR]', err);
@@ -1181,8 +1280,312 @@ async function logSieExport(req, res) {
   }
 }
 
+async function getSieHierarchy(req, res) {
+  try {
+    const {
+      dimension = 'product',
+      level = '1',
+      categoryId,
+      productId,
+      district,
+      village,
+      umkmId,
+    } = req.query;
+    const lvl = Number(level) || 1;
+    const range = resolveDateRange(req.query);
+    const { start, end } = range;
+
+    // ==================== HIERARKI 1: PRODUK (Kategori -> Produk -> Transaksi) ====================
+    if (dimension === 'product') {
+      if (lvl === 1) {
+        const result = await pool.query(
+          `
+          SELECT
+            c.id,
+            c.name AS label,
+            COUNT(DISTINCT p.id)::int AS product_count,
+            COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.subtotal ELSE 0 END), 0)::float AS gmv,
+            COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.quantity ELSE 0 END), 0)::int AS units_sold,
+            COUNT(DISTINCT o.id)::int AS paid_orders
+          FROM categories c
+          LEFT JOIN products p ON p.category_id = c.id
+          LEFT JOIN order_items oi ON oi.product_id = p.id
+          LEFT JOIN orders o
+            ON o.id = oi.order_id
+            AND o.payment_status = 'paid'
+            AND o.created_at BETWEEN $1 AND $2
+          GROUP BY c.id, c.name
+          ORDER BY gmv DESC, c.name ASC
+          `,
+          [start, end]
+        );
+        const totalGmv = result.rows.reduce((s, r) => s + Number(r.gmv || 0), 0);
+        const totalOrders = result.rows.reduce((s, r) => s + Number(r.paid_orders || 0), 0);
+        const rows = result.rows.map((r) => ({
+          ...r,
+          share_pct: totalGmv > 0 ? Number(((r.gmv / totalGmv) * 100).toFixed(1)) : 0,
+        }));
+        return res.json({
+          dimension: 'product',
+          level: 1,
+          levelName: 'Kategori Produk',
+          nextLevelName: 'Produk',
+          canDrillDown: true,
+          summary: { totalGmv, totalOrders, count: rows.length },
+          rows,
+        });
+      }
+
+      if (lvl === 2 && categoryId) {
+        const result = await pool.query(
+          `
+          SELECT
+            p.id,
+            p.name AS label,
+            p.slug,
+            p.price::float AS price,
+            COALESCE(p.stock, 0)::int AS stock,
+            u.name AS umkm_name,
+            COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.subtotal ELSE 0 END), 0)::float AS gmv,
+            COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.quantity ELSE 0 END), 0)::int AS units_sold,
+            COUNT(DISTINCT o.id)::int AS paid_orders
+          FROM products p
+          JOIN umkm u ON u.id = p.umkm_id
+          LEFT JOIN order_items oi ON oi.product_id = p.id
+          LEFT JOIN orders o
+            ON o.id = oi.order_id
+            AND o.payment_status = 'paid'
+            AND o.created_at BETWEEN $2 AND $3
+          WHERE p.category_id = $1
+          GROUP BY p.id, p.name, p.slug, p.price, p.stock, u.name
+          ORDER BY gmv DESC, p.name ASC
+          `,
+          [Number(categoryId), start, end]
+        );
+        const totalGmv = result.rows.reduce((s, r) => s + Number(r.gmv || 0), 0);
+        const totalOrders = result.rows.reduce((s, r) => s + Number(r.paid_orders || 0), 0);
+        const rows = result.rows.map((r) => ({
+          ...r,
+          share_pct: totalGmv > 0 ? Number(((r.gmv / totalGmv) * 100).toFixed(1)) : 0,
+        }));
+        return res.json({
+          dimension: 'product',
+          level: 2,
+          levelName: 'Produk dalam Kategori',
+          nextLevelName: 'Detail Transaksi',
+          canDrillDown: true,
+          summary: { totalGmv, totalOrders, count: rows.length },
+          rows,
+        });
+      }
+
+      if (lvl === 3 && productId) {
+        const result = await pool.query(
+          `
+          SELECT
+            oi.id,
+            o.order_code,
+            o.recipient_name,
+            o.payment_method,
+            o.created_at,
+            oi.product_name,
+            oi.umkm_name,
+            oi.quantity::int AS quantity,
+            oi.subtotal::float AS gmv
+          FROM order_items oi
+          JOIN orders o ON o.id = oi.order_id
+          WHERE oi.product_id = $1
+            AND o.payment_status = 'paid'
+            AND o.created_at BETWEEN $2 AND $3
+          ORDER BY o.created_at DESC
+          LIMIT 100
+          `,
+          [Number(productId), start, end]
+        );
+        const totalGmv = result.rows.reduce((s, r) => s + Number(r.gmv || 0), 0);
+        return res.json({
+          dimension: 'product',
+          level: 3,
+          levelName: 'Detail Transaksi Produk',
+          nextLevelName: null,
+          canDrillDown: false,
+          summary: { totalGmv, totalOrders: result.rows.length, count: result.rows.length },
+          rows: result.rows,
+        });
+      }
+    }
+
+    // ==================== HIERARKI 2: GEOGRAFIS (Kecamatan -> Desa -> UMKM -> Transaksi) ====================
+    if (dimension === 'geography') {
+      if (lvl === 1) {
+        const result = await pool.query(
+          `
+          SELECT
+            COALESCE(NULLIF(TRIM(u.district), ''), 'Belum Diisi') AS id,
+            COALESCE(NULLIF(TRIM(u.district), ''), 'Belum Diisi') AS label,
+            COUNT(DISTINCT COALESCE(NULLIF(TRIM(u.village), ''), 'Belum Diisi'))::int AS village_count,
+            COUNT(DISTINCT u.id)::int AS umkm_count,
+            COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.subtotal ELSE 0 END), 0)::float AS gmv,
+            COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.quantity ELSE 0 END), 0)::int AS units_sold,
+            COUNT(DISTINCT o.id)::int AS paid_orders
+          FROM umkm u
+          LEFT JOIN products p ON p.umkm_id = u.id
+          LEFT JOIN order_items oi ON oi.product_id = p.id
+          LEFT JOIN orders o
+            ON o.id = oi.order_id
+            AND o.payment_status = 'paid'
+            AND o.created_at BETWEEN $1 AND $2
+          GROUP BY 1
+          ORDER BY gmv DESC, label ASC
+          `,
+          [start, end]
+        );
+        const totalGmv = result.rows.reduce((s, r) => s + Number(r.gmv || 0), 0);
+        const totalOrders = result.rows.reduce((s, r) => s + Number(r.paid_orders || 0), 0);
+        const rows = result.rows.map((r) => ({
+          ...r,
+          share_pct: totalGmv > 0 ? Number(((r.gmv / totalGmv) * 100).toFixed(1)) : 0,
+        }));
+        return res.json({
+          dimension: 'geography',
+          level: 1,
+          levelName: 'Kecamatan',
+          nextLevelName: 'Desa',
+          canDrillDown: true,
+          summary: { totalGmv, totalOrders, count: rows.length },
+          rows,
+        });
+      }
+
+      if (lvl === 2 && district) {
+        const result = await pool.query(
+          `
+          SELECT
+            COALESCE(NULLIF(TRIM(u.village), ''), 'Belum Diisi') AS id,
+            COALESCE(NULLIF(TRIM(u.village), ''), 'Belum Diisi') AS label,
+            COUNT(DISTINCT u.id)::int AS umkm_count,
+            COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.subtotal ELSE 0 END), 0)::float AS gmv,
+            COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.quantity ELSE 0 END), 0)::int AS units_sold,
+            COUNT(DISTINCT o.id)::int AS paid_orders
+          FROM umkm u
+          LEFT JOIN products p ON p.umkm_id = u.id
+          LEFT JOIN order_items oi ON oi.product_id = p.id
+          LEFT JOIN orders o
+            ON o.id = oi.order_id
+            AND o.payment_status = 'paid'
+            AND o.created_at BETWEEN $2 AND $3
+          WHERE COALESCE(NULLIF(TRIM(u.district), ''), 'Belum Diisi') = $1
+          GROUP BY 1
+          ORDER BY gmv DESC, label ASC
+          `,
+          [district, start, end]
+        );
+        const totalGmv = result.rows.reduce((s, r) => s + Number(r.gmv || 0), 0);
+        const totalOrders = result.rows.reduce((s, r) => s + Number(r.paid_orders || 0), 0);
+        const rows = result.rows.map((r) => ({
+          ...r,
+          share_pct: totalGmv > 0 ? Number(((r.gmv / totalGmv) * 100).toFixed(1)) : 0,
+        }));
+        return res.json({
+          dimension: 'geography',
+          level: 2,
+          levelName: `Desa di Kec. ${district}`,
+          nextLevelName: 'UMKM',
+          canDrillDown: true,
+          summary: { totalGmv, totalOrders, count: rows.length },
+          rows,
+        });
+      }
+
+      if (lvl === 3 && district && village) {
+        const result = await pool.query(
+          `
+          SELECT
+            u.id,
+            u.name AS label,
+            u.slug,
+            u.status,
+            COUNT(DISTINCT p.id)::int AS product_count,
+            COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.subtotal ELSE 0 END), 0)::float AS gmv,
+            COALESCE(SUM(CASE WHEN o.id IS NOT NULL THEN oi.quantity ELSE 0 END), 0)::int AS units_sold,
+            COUNT(DISTINCT o.id)::int AS paid_orders
+          FROM umkm u
+          LEFT JOIN products p ON p.umkm_id = u.id
+          LEFT JOIN order_items oi ON oi.product_id = p.id
+          LEFT JOIN orders o
+            ON o.id = oi.order_id
+            AND o.payment_status = 'paid'
+            AND o.created_at BETWEEN $3 AND $4
+          WHERE COALESCE(NULLIF(TRIM(u.district), ''), 'Belum Diisi') = $1
+            AND COALESCE(NULLIF(TRIM(u.village), ''), 'Belum Diisi') = $2
+          GROUP BY u.id, u.name, u.slug, u.status
+          ORDER BY gmv DESC, u.name ASC
+          `,
+          [district, village, start, end]
+        );
+        const totalGmv = result.rows.reduce((s, r) => s + Number(r.gmv || 0), 0);
+        const totalOrders = result.rows.reduce((s, r) => s + Number(r.paid_orders || 0), 0);
+        const rows = result.rows.map((r) => ({
+          ...r,
+          share_pct: totalGmv > 0 ? Number(((r.gmv / totalGmv) * 100).toFixed(1)) : 0,
+        }));
+        return res.json({
+          dimension: 'geography',
+          level: 3,
+          levelName: `UMKM di Desa ${village}`,
+          nextLevelName: 'Detail Transaksi',
+          canDrillDown: true,
+          summary: { totalGmv, totalOrders, count: rows.length },
+          rows,
+        });
+      }
+
+      if (lvl === 4 && umkmId) {
+        const result = await pool.query(
+          `
+          SELECT
+            oi.id,
+            o.order_code,
+            o.recipient_name,
+            o.payment_method,
+            o.created_at,
+            oi.product_name,
+            oi.quantity::int AS quantity,
+            oi.subtotal::float AS gmv
+          FROM order_items oi
+          JOIN products p ON p.id = oi.product_id
+          JOIN orders o ON o.id = oi.order_id
+          WHERE p.umkm_id = $1
+            AND o.payment_status = 'paid'
+            AND o.created_at BETWEEN $2 AND $3
+          ORDER BY o.created_at DESC
+          LIMIT 100
+          `,
+          [Number(umkmId), start, end]
+        );
+        const totalGmv = result.rows.reduce((s, r) => s + Number(r.gmv || 0), 0);
+        return res.json({
+          dimension: 'geography',
+          level: 4,
+          levelName: 'Detail Transaksi UMKM',
+          nextLevelName: null,
+          canDrillDown: false,
+          summary: { totalGmv, totalOrders: result.rows.length, count: result.rows.length },
+          rows: result.rows,
+        });
+      }
+    }
+
+    return res.status(400).json({ error: 'Parameter hierarki drill-down tidak lengkap.' });
+  } catch (err) {
+    console.error('[ADMIN SIE HIERARCHY ERROR]', err);
+    return res.status(500).json({ error: 'Gagal memuat hierarki drill-down.', detail: err.message });
+  }
+}
+
 module.exports = {
   getExecutiveDashboard,
   getSieDrilldown,
+  getSieHierarchy,
   logSieExport,
 };

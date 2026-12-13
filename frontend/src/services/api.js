@@ -205,6 +205,17 @@ export const getAdminSieDrilldown = (params = {}) => {
   return apiRequest(`/api/admin/sie/drilldown${query ? `?${query}` : ''}`);
 };
 
+export const getAdminSieHierarchy = (params = {}) => {
+  const searchParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      searchParams.set(key, value);
+    }
+  });
+  const query = searchParams.toString();
+  return apiRequest(`/api/admin/sie/hierarchy${query ? `?${query}` : ''}`);
+};
+
 export const logAdminSieExport = (payload) =>
   apiRequest('/api/admin/sie/export-log', {
     method: 'POST',

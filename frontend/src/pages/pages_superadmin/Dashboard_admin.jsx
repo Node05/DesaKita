@@ -11,6 +11,8 @@ import {
   verifyOrderPayment,
 } from '../../services/api';
 import SieExecutiveOverview from './SieExecutiveOverview';
+import SieDrilldownExplorer from './SieDrilldownExplorer';
+import SieStrategicTools from './SieStrategicTools';
 import SieAiBriefing from './SieAiBriefing';
 import SieUmkmIntelligence from './SieUmkmIntelligence';
 import SieProductIntelligence from './SieProductIntelligence';
@@ -24,6 +26,8 @@ const NAV_GROUPS = [
     group: 'Eksekutif',
     items: [
       { id: 'overview', label: 'Ringkasan' },
+      { id: 'drilldown', label: 'Drill-Down Hierarki' },
+      { id: 'whatif', label: 'Target & What-If' },
       { id: 'ai', label: 'Analisis AI' },
     ],
   },
@@ -396,6 +400,10 @@ export default function DashboardAdmin() {
                   onOpenDrilldown={setDrilldown}
                 />
               )}
+              {activeNav === 'drilldown' && (
+                <SieDrilldownExplorer appliedFilter={appliedFilter} />
+              )}
+              {activeNav === 'whatif' && <SieStrategicTools data={sieData} />}
               {activeNav === 'ai' && (
                 <SieAiBriefing
                   sieData={sieData}

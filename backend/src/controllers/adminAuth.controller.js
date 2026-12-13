@@ -12,6 +12,7 @@ const {
   checkBruteForceLock,
   recordAdminAttempt,
 } = require('../middlewares/adminBruteForce.middleware');
+const { sendAdminOtpEmail } = require('../utils/mailer');
 
 const OTP_EXPIRY_MINUTES = 5;
 const OTP_MAX_ATTEMPTS = 3;
@@ -130,9 +131,22 @@ async function issueOtpForAdmin(userRecord, ipAddress) {
     ]
   );
 
-  // Log OTP to server console for local/demo testing (in production, hook SMTP/WhatsApp gateway here)
+  let emailDelivery = { provider: 'console_only', skipped: true };
+  try {
+    emailDelivery = await sendAdminOtpEmail({
+      to: userRecord.email,
+      otp,
+      expiryMinutes: OTP_EXPIRY_MINUTES,
+      recipientName: userRecord.name,
+    });
+  } catch (mailErr) {
+    console.error(`[ADMIN 2FA] Gagal mengirim email OTP ke ${userRecord.email}:`, mailErr.message);
+    emailDelivery = { provider: 'failed', skipped: true, error: mailErr.message };
+  }
+
+  // Log OTP to server console for local/demo testing or fallback
   console.log(
-    `[ADMIN 2FA] Kode verifikasi untuk ${userRecord.email}: ${otp} (berlaku ${OTP_EXPIRY_MINUTES} menit)`
+    `[ADMIN 2FA] Kode verifikasi untuk ${userRecord.email}: ${otp} (berlaku ${OTP_EXPIRY_MINUTES} menit, via: ${emailDelivery.provider})`
   );
 
   return {
@@ -141,6 +155,8 @@ async function issueOtpForAdmin(userRecord, ipAddress) {
     maskedEmail: maskEmail(userRecord.email),
     expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
     resendCooldownSeconds: RESEND_COOLDOWN_SECONDS,
+    emailSent: !emailDelivery.skipped,
+    emailProvider: emailDelivery.provider,
   };
 }
 
@@ -302,10 +318,13 @@ async function adminLoginStep1(req, res) {
     });
 
     return res.json({
-      message: 'Kredensial valid. Masukkan kode verifikasi 6 digit untuk melanjutkan.',
+      message: otpData.emailSent
+        ? `Kredensial valid. Kode verifikasi 6 digit telah dikirim ke email ${otpData.maskedEmail}.`
+        : 'Kredensial valid. Masukkan kode verifikasi 6 digit untuk melanjutkan.',
       requiresVerification: true,
       challengeId: otpData.challengeId,
       maskedEmail: otpData.maskedEmail,
+      emailSent: otpData.emailSent,
       expiresInSeconds: otpData.expiresInSeconds,
       resendCooldownSeconds: otpData.resendCooldownSeconds,
       ...(process.env.NODE_ENV !== 'production' ? { devOtp: otpData.otp } : {}),
@@ -505,14 +524,17 @@ async function adminResendOtp(req, res) {
     }
 
     const otpData = await issueOtpForAdmin(
-      { id: prev.user_id, email: prev.email },
+      { id: prev.user_id, name: prev.name, email: prev.email },
       ipAddress
     );
 
     return res.json({
-      message: 'Kode verifikasi baru telah dikirim.',
+      message: otpData.emailSent
+        ? `Kode verifikasi baru telah dikirim ke email ${otpData.maskedEmail}.`
+        : 'Kode verifikasi baru telah dikirim.',
       challengeId: otpData.challengeId,
       maskedEmail: otpData.maskedEmail,
+      emailSent: otpData.emailSent,
       expiresInSeconds: otpData.expiresInSeconds,
       resendCooldownSeconds: otpData.resendCooldownSeconds,
       ...(process.env.NODE_ENV !== 'production' ? { devOtp: otpData.otp } : {}),
