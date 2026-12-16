@@ -1,4 +1,29 @@
 const CART_STORAGE_KEY = 'desakita_cart';
+const CART_UNSEEN_KEY = 'desakita_cart_unseen';
+
+export function hasUnseenCartItems() {
+  try {
+    return localStorage.getItem(CART_UNSEEN_KEY) === '1' && getCartTotalCount() > 0;
+  } catch {
+    return false;
+  }
+}
+
+export function markCartSeen() {
+  try {
+    localStorage.removeItem(CART_UNSEEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+  if (typeof window !== 'undefined') {
+    const items = getCartItems();
+    window.dispatchEvent(
+      new CustomEvent('desakita:cart-updated', {
+        detail: { items, totalCount: getCartTotalCount(items), unseen: false },
+      })
+    );
+  }
+}
 
 export function getCartItems() {
   try {
@@ -10,11 +35,22 @@ export function getCartItems() {
   }
 }
 
-export function saveCartItems(items) {
-  localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+export function getCartTotalCount(items = getCartItems()) {
+  return items.reduce((sum, item) => sum + Math.max(0, Number(item.quantity || 0)), 0);
 }
 
-export function addToCart(product, quantity = 1) {
+export function saveCartItems(items) {
+  localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('desakita:cart-updated', {
+        detail: { items, totalCount: getCartTotalCount(items) },
+      })
+    );
+  }
+}
+
+export function addToCart(product, quantity = 1, options = {}) {
   if (!product || !product.id) return getCartItems();
 
   const items = getCartItems();
@@ -65,6 +101,23 @@ export function addToCart(product, quantity = 1) {
   }
 
   saveCartItems(items);
+  if (typeof window !== 'undefined' && !options.silent) {
+    try {
+      localStorage.setItem(CART_UNSEEN_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+    window.dispatchEvent(
+      new CustomEvent('desakita:cart-added', {
+        detail: {
+          product: normalized,
+          quantity: Math.max(1, Number(quantity || 1)),
+          totalCount: getCartTotalCount(items),
+          items,
+        },
+      })
+    );
+  }
   return items;
 }
 

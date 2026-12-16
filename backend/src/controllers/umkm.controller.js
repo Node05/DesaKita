@@ -168,7 +168,9 @@ async function getActiveUmkm(req, res) {
         u.latitude,
         u.longitude,
         u.logo_path,
-        uc.contact_value AS phone
+        uc.contact_value AS phone,
+        COALESCE(rev.rating_avg, 0)::float AS rating_avg,
+        COALESCE(rev.review_count, 0)::int AS review_count
       FROM umkm u
       LEFT JOIN LATERAL (
         SELECT contact_value
@@ -177,6 +179,14 @@ async function getActiveUmkm(req, res) {
         ORDER BY is_primary DESC, id ASC
         LIMIT 1
       ) uc ON true
+      LEFT JOIN LATERAL (
+        SELECT
+          ROUND(AVG(pr.rating)::numeric, 1) AS rating_avg,
+          COUNT(pr.id) AS review_count
+        FROM product_reviews pr
+        JOIN products p ON p.id = pr.product_id
+        WHERE p.umkm_id = u.id
+      ) rev ON true
       WHERE ${conditions.join(' AND ')}
       ORDER BY u.id ASC
       `,
@@ -208,7 +218,9 @@ async function getUmkmBySlug(req, res) {
         u.logo_path,
         u.created_at,
         usr.name AS owner_name,
-        uc.contact_value AS phone
+        uc.contact_value AS phone,
+        COALESCE(rev.rating_avg, 0)::float AS rating_avg,
+        COALESCE(rev.review_count, 0)::int AS review_count
       FROM umkm u
       JOIN users usr ON usr.id = u.user_id
       LEFT JOIN LATERAL (
@@ -218,6 +230,14 @@ async function getUmkmBySlug(req, res) {
         ORDER BY is_primary DESC, id ASC
         LIMIT 1
       ) uc ON true
+      LEFT JOIN LATERAL (
+        SELECT
+          ROUND(AVG(pr.rating)::numeric, 1) AS rating_avg,
+          COUNT(pr.id) AS review_count
+        FROM product_reviews pr
+        JOIN products p ON p.id = pr.product_id
+        WHERE p.umkm_id = u.id
+      ) rev ON true
       WHERE u.slug = $1 AND u.status = 'active'
       LIMIT 1
       `,

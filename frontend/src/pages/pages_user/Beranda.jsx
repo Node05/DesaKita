@@ -222,7 +222,7 @@ export default function Beranda() {
   };
 
   const handleAddToCart = (product, quantity) => {
-    addToCart(product, quantity);
+    addToCart(product, quantity, { silent: true });
     navigate("/keranjang");
   };
 

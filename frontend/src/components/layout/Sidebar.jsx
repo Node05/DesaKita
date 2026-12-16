@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { getCartTotalCount, hasUnseenCartItems, markCartSeen } from '../../services/cart';
 
 const Icons = {
   Home: ({ className = 'h-5 w-5' }) => (
@@ -56,6 +57,42 @@ const MENU_ITEMS = [
 export default function SidebarMenu({ activeId: controlledActiveId, onSelect }) {
   const { pathname } = useLocation();
   const [internalActive, setInternalActive] = useState('beranda');
+  const [cartCount, setCartCount] = useState(() => getCartTotalCount());
+  const [hasUnseenCart, setHasUnseenCart] = useState(() => hasUnseenCartItems());
+  const [cartPulse, setCartPulse] = useState(false);
+
+  useEffect(() => {
+    if (pathname === '/keranjang') {
+      markCartSeen();
+      setHasUnseenCart(false);
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    let pulseTimer;
+    const syncCount = () => {
+      setCartCount(getCartTotalCount());
+      setHasUnseenCart(hasUnseenCartItems());
+    };
+    const handleCartAdded = (e) => {
+      const nextCount = e?.detail?.totalCount ?? getCartTotalCount();
+      setCartCount(nextCount);
+      setHasUnseenCart(true);
+      setCartPulse(true);
+      clearTimeout(pulseTimer);
+      pulseTimer = setTimeout(() => setCartPulse(false), 900);
+    };
+
+    window.addEventListener('desakita:cart-updated', syncCount);
+    window.addEventListener('desakita:cart-added', handleCartAdded);
+    window.addEventListener('storage', syncCount);
+    return () => {
+      clearTimeout(pulseTimer);
+      window.removeEventListener('desakita:cart-updated', syncCount);
+      window.removeEventListener('desakita:cart-added', handleCartAdded);
+      window.removeEventListener('storage', syncCount);
+    };
+  }, []);
 
   const routeActiveId =
     MENU_ITEMS.find(
@@ -69,6 +106,10 @@ export default function SidebarMenu({ activeId: controlledActiveId, onSelect }) 
 
   const handleClick = (id) => {
     setInternalActive(id);
+    if (id === 'keranjang') {
+      markCartSeen();
+      setHasUnseenCart(false);
+    }
     onSelect?.(id);
   };
 
@@ -89,16 +130,37 @@ export default function SidebarMenu({ activeId: controlledActiveId, onSelect }) 
                 <NavLink
                   to={item.to}
                   onClick={() => handleClick(item.id)}
-                  className={`flex items-center gap-3.5 rounded-2xl px-4 py-3.5 text-[18px] leading-snug transition-colors ${isActive
+                  className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-[18px] leading-snug transition-colors ${isActive
                     ? 'bg-[#D6E4FA] font-bold text-[#082567]'
                     : 'font-medium text-[#0F296B] hover:bg-[#E1EAF8]'
                     }`}
                 >
-                  <Icon
-                    className={`h-5 w-5 shrink-0 transition-colors ${isActive ? 'text-[#082567]' : 'text-[#0F296B]/80'
-                      }`}
-                  />
-                  <span className="truncate">{item.label}</span>
+                  <span className="flex items-center gap-3.5 min-w-0">
+                    <span className="relative shrink-0">
+                      <Icon
+                        className={`h-5 w-5 transition-colors ${isActive ? 'text-[#082567]' : 'text-[#0F296B]/80'
+                          }`}
+                      />
+                      {item.id === 'keranjang' && hasUnseenCart && cartCount > 0 && (
+                        <span className="absolute -right-1 -top-1 flex h-2.5 w-2.5">
+                          {cartPulse && (
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-85" />
+                          )}
+                          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-[#EEF2F9]" />
+                        </span>
+                      )}
+                    </span>
+                    <span className="truncate">{item.label}</span>
+                  </span>
+
+                  {item.id === 'keranjang' && hasUnseenCart && cartCount > 0 && (
+                    <span
+                      className={`inline-flex min-w-[22px] h-[22px] items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white tabular-nums shadow-xs transition-transform duration-200 ${cartPulse ? 'scale-125' : 'scale-100'
+                        }`}
+                    >
+                      {cartCount > 99 ? '99+' : cartCount}
+                    </span>
+                  )}
                 </NavLink>
               </li>
             );

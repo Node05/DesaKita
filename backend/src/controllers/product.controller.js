@@ -151,7 +151,9 @@ async function getProductBySlug(req, res) {
         u.logo_path AS umkm_logo,
         c.name AS category_name,
         c.slug AS category_slug,
-        uc.contact_value AS umkm_phone
+        uc.contact_value AS umkm_phone,
+        COALESCE(rev.rating_avg, 0)::float AS rating_avg,
+        COALESCE(rev.review_count, 0)::int AS review_count
       FROM products p
       JOIN umkm u ON u.id = p.umkm_id
       JOIN categories c ON c.id = p.category_id
@@ -162,6 +164,13 @@ async function getProductBySlug(req, res) {
         ORDER BY is_primary DESC, id ASC
         LIMIT 1
       ) uc ON true
+      LEFT JOIN LATERAL (
+        SELECT
+          ROUND(AVG(pr.rating)::numeric, 1) AS rating_avg,
+          COUNT(pr.id) AS review_count
+        FROM product_reviews pr
+        WHERE pr.product_id = p.id
+      ) rev ON true
       WHERE p.slug = $1
         AND p.moderation_status = 'approved'
         AND u.status = 'active'

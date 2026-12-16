@@ -154,11 +154,6 @@ export default function Keranjang() {
         <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-neutral-200">
           <div>
             <h1 className="text-2xl sm:text-heading-3 font-bold text-primary-500 tracking-tight inline-flex items-center gap-3">
-              <img
-                src={cartIcon}
-                alt="Keranjang"
-                className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 object-contain"
-              />
               <span>Keranjang Belanja</span>
             </h1>
             <p className="mt-1 text-body-2 text-neutral-400">

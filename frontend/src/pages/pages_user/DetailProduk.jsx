@@ -191,14 +191,11 @@ export default function DetailProduk() {
   const handleAddToCart = () => {
     if (!product) return;
     addToCart(product, quantity);
-    setNotice(
-      `Berhasil menambahkan ${quantity}x ${product.name} ke keranjang.`,
-    );
   };
 
   const handleBuyNow = () => {
     if (!product) return;
-    addToCart(product, quantity);
+    addToCart(product, quantity, { silent: true });
     navigate("/keranjang");
   };
 
@@ -482,74 +479,10 @@ export default function DetailProduk() {
                     })}
                   </div>
                 )}
-
-                {/* Deskripsi & Info Toko */}
-                <div className="mt-8">
-                  <div className="flex items-center gap-6 border-b border-neutral-200">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("deskripsi")}
-                      className={`pb-3 text-body-2 font-bold -mb-px border-b-2 transition cursor-pointer ${
-                        activeTab === "deskripsi"
-                          ? "text-primary-400 border-primary-400"
-                          : "text-neutral-300 border-transparent hover:text-neutral-500"
-                      }`}
-                    >
-                      Deskripsi Produk
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("toko")}
-                      className={`pb-3 text-body-2 font-bold -mb-px border-b-2 transition cursor-pointer ${
-                        activeTab === "toko"
-                          ? "text-primary-400 border-primary-400"
-                          : "text-neutral-300 border-transparent hover:text-neutral-500"
-                      }`}
-                    >
-                      Informasi Penjual
-                    </button>
-                  </div>
-
-                  {activeTab === "deskripsi" ? (
-                    <div className="pt-5 text-body-2 text-neutral-400 leading-relaxed whitespace-pre-line">
-                      {product.description ||
-                        "Belum ada deskripsi tambahan untuk produk ini."}
-                    </div>
-                  ) : (
-                    <div className="pt-5 space-y-2.5 text-body-2 text-neutral-400 leading-relaxed">
-                      <p className="font-bold text-neutral-500">
-                        {product.umkm_name}
-                      </p>
-                      {product.umkm_description && (
-                        <p>{product.umkm_description}</p>
-                      )}
-                      <p>
-                        <span className="font-semibold text-neutral-500">
-                          Alamat:{" "}
-                        </span>
-                        {[
-                          product.umkm_address,
-                          product.umkm_village,
-                          product.umkm_district,
-                        ]
-                          .filter(Boolean)
-                          .join(", ")}
-                      </p>
-                      {product.umkm_phone && (
-                        <p>
-                          <span className="font-semibold text-neutral-500">
-                            WhatsApp:{" "}
-                          </span>
-                          {product.umkm_phone}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
               </div>
 
               {/* Kolom Kanan */}
-              <div className="lg:col-span-6 lg:sticky lg:top-24">
+              <div className="lg:col-span-6">
                 <p className="text-body-3 font-bold uppercase tracking-wider text-tertiary-300">
                   {product.category_name}
                 </p>
@@ -562,13 +495,19 @@ export default function DetailProduk() {
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-body-3 text-neutral-400">
                   <span className="inline-flex items-center gap-1 font-semibold text-neutral-500">
                     <svg
-                      className="w-4 h-4 text-[#FFC800]"
+                      className={`w-4 h-4 ${
+                        Number(product.review_count) > 0
+                          ? "text-[#FFC800]"
+                          : "text-neutral-300"
+                      }`}
                       fill="currentColor"
                       viewBox="0 0 20 20"
                     >
                       <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                     </svg>
-                    5.0
+                    {Number(product.review_count) > 0
+                      ? `${Number(product.rating_avg || 0).toFixed(1)} (${product.review_count})`
+                      : "Belum ada ulasan"}
                   </span>
                   <span>•</span>
                   <span>
@@ -674,7 +613,7 @@ export default function DetailProduk() {
                             alt="Keranjang"
                             className="w-5 h-5 shrink-0 object-contain"
                           />
-                          <span>{isOutOfStock ? "Stok Habis" : "+ Keranjang"}</span>
+                          <span>{isOutOfStock ? "Stok Habis" : "Tambah ke Keranjang"}</span>
                         </button>
 
                         <button
@@ -709,14 +648,17 @@ export default function DetailProduk() {
 
                 {/* Info Toko */}
                 <div className="mt-8 pt-6 border-t border-neutral-200 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5 min-w-0">
+                  <Link
+                    to={`/toko/${encodeURIComponent(product.umkm_slug)}`}
+                    className="group flex items-center gap-3.5 min-w-0"
+                  >
                     <img
                       src={product.umkm_logo || defaultStoreImage}
                       alt={product.umkm_name}
-                      className="w-12 h-12 rounded-full object-cover border border-neutral-200 shrink-0"
+                      className="w-12 h-12 rounded-full object-cover border border-neutral-200 group-hover:border-primary-400 transition shrink-0"
                     />
                     <div className="min-w-0">
-                      <p className="text-body-1 font-bold text-neutral-500 truncate">
+                      <p className="text-body-1 font-bold text-neutral-500 group-hover:text-primary-400 transition truncate">
                         {product.umkm_name}
                       </p>
                       <p className="text-body-3 text-neutral-400 truncate">
@@ -725,7 +667,7 @@ export default function DetailProduk() {
                           .join(", ")}
                       </p>
                     </div>
-                  </div>
+                  </Link>
 
                   <Link
                     to={`/toko/${encodeURIComponent(product.umkm_slug)}`}
@@ -736,6 +678,73 @@ export default function DetailProduk() {
                 </div>
               </div>
             </div>
+
+            {/* Deskripsi Produk & Informasi Penjual — Full-Width Compact Box */}
+            <section className="mt-8 rounded-2xl border border-neutral-200 bg-white p-6">
+              <div className="flex items-center gap-6 border-b border-neutral-200">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("deskripsi")}
+                  className={`pb-3 text-body-2 font-bold -mb-px border-b-2 transition cursor-pointer ${
+                    activeTab === "deskripsi"
+                      ? "text-primary-400 border-primary-400"
+                      : "text-neutral-300 border-transparent hover:text-neutral-500"
+                  }`}
+                >
+                  Deskripsi Produk
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("toko")}
+                  className={`pb-3 text-body-2 font-bold -mb-px border-b-2 transition cursor-pointer ${
+                    activeTab === "toko"
+                      ? "text-primary-400 border-primary-400"
+                      : "text-neutral-300 border-transparent hover:text-neutral-500"
+                  }`}
+                >
+                  Informasi Penjual
+                </button>
+              </div>
+
+              {activeTab === "deskripsi" ? (
+                <div className="pt-5 text-body-2 text-neutral-400 leading-relaxed whitespace-pre-line">
+                  {product.description ||
+                    "Belum ada deskripsi tambahan untuk produk ini."}
+                </div>
+              ) : (
+                <div className="pt-5 space-y-2.5 text-body-2 text-neutral-400 leading-relaxed">
+                  <Link
+                    to={`/toko/${encodeURIComponent(product.umkm_slug)}`}
+                    className="inline-block font-bold text-neutral-500 hover:text-primary-400 transition"
+                  >
+                    {product.umkm_name}
+                  </Link>
+                  {product.umkm_description && (
+                    <p>{product.umkm_description}</p>
+                  )}
+                  <p>
+                    <span className="font-semibold text-neutral-500">
+                      Alamat:{" "}
+                    </span>
+                    {[
+                      product.umkm_address,
+                      product.umkm_village,
+                      product.umkm_district,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </p>
+                  {product.umkm_phone && (
+                    <p>
+                      <span className="font-semibold text-neutral-500">
+                        WhatsApp:{" "}
+                      </span>
+                      {product.umkm_phone}
+                    </p>
+                  )}
+                </div>
+              )}
+            </section>
 
             {/* Produk Lain Dari Toko Ini */}
             {(loadingRelated || storeProducts.length > 0) && (

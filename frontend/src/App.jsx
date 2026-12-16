@@ -27,6 +27,7 @@ import PengaturanToko from './pages/pages_umkm/PengaturanToko';
 import DashboardAdmin from './pages/pages_superadmin/Dashboard_admin';
 import AdminLogin from './pages/pages_superadmin/AdminLogin';
 import FloatingChatButton from './components/chat/FloatingChatButton';
+import CartToast from './components/ui/CartToast';
 import NotFound from './pages/NotFound';
 import BukaToko from './pages/pages_umkm/DaftarToko';
 
@@ -82,6 +83,7 @@ export default function App() {
         {/* Halaman 404 */}
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <CartToast />
       <FloatingChatButton />
     </BrowserRouter>
   );

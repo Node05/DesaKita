@@ -10,6 +10,7 @@ import {
 } from '../../services/api';
 import { addToCart } from '../../services/cart';
 import cartIcon from '../../assets/icons/cart.png';
+import chatIcon from '../../assets/chat.png';
 
 const defaultStoreImage =
   'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=400&q=80';
@@ -100,7 +101,6 @@ export default function DetailToko() {
       },
       1
     );
-    setNotice(`Berhasil menambahkan 1x ${product.name} ke keranjang.`);
   };
 
   const handleInAppChat = async () => {
@@ -254,21 +254,28 @@ export default function DetailToko() {
                           />
                         </svg>
                         <span>{locationText || 'Lihat Lokasi di Maps'}</span>
-                        <span>↗</span>
                       </a>
 
                       <span>•</span>
 
                       <span className="inline-flex items-center gap-1">
                         <svg
-                          className="w-3.5 h-3.5 text-[#F59E0B]"
+                          className={`w-3.5 h-3.5 ${
+                            Number(store.review_count) > 0
+                              ? 'text-[#F59E0B]'
+                              : 'text-neutral-300'
+                          }`}
                           fill="currentColor"
                           viewBox="0 0 20 20"
                         >
                           <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                         </svg>
-                        <strong className="font-semibold text-neutral-500">4.9</strong>
-                        <span>({sampleReviews.length} ulasan)</span>
+                        <strong className="font-semibold text-neutral-500">
+                          {Number(store.review_count) > 0
+                            ? Number(store.rating_avg || 0).toFixed(1)
+                            : 'Baru'}
+                        </strong>
+                        <span>({Number(store.review_count || 0)} ulasan)</span>
                       </span>
 
                       <span>•</span>
@@ -285,19 +292,11 @@ export default function DetailToko() {
                     onClick={handleInAppChat}
                     className="h-10 px-5 rounded-lg bg-primary-400 hover:bg-primary-500 text-white text-body-2 font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer"
                   >
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"
-                      />
-                    </svg>
+                    <img
+                      src={chatIcon}
+                      alt="Chat Penjual"
+                      className="w-4 h-4 object-contain shrink-0"
+                    />
                     <span>Chat Penjual</span>
                   </button>
 
@@ -307,7 +306,7 @@ export default function DetailToko() {
                     rel="noreferrer"
                     className="h-10 px-4 rounded-lg border border-neutral-200 hover:border-primary-400 text-neutral-500 hover:text-primary-400 text-body-2 font-semibold inline-flex items-center justify-center gap-1.5 transition"
                   >
-                    <span>Buka Maps ↗</span>
+                    <span>Buka Maps</span>
                   </a>
                 </div>
               </section>
@@ -391,7 +390,7 @@ export default function DetailToko() {
                               alt="Keranjang"
                               className="w-4 h-4 shrink-0 object-contain rounded bg-white/95 p-0.5"
                             />
-                            <span>+ Keranjang</span>
+                            <span>Tambah ke Keranjang</span>
                           </button>
                         </div>
                       </article>
