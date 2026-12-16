@@ -9,6 +9,7 @@ import {
   getUmkmBySlug,
 } from '../../services/api';
 import { addToCart } from '../../services/cart';
+import cartIcon from '../../assets/icons/cart.png';
 
 const defaultStoreImage =
   'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=400&q=80';
@@ -385,6 +386,11 @@ export default function DetailToko() {
                             onClick={() => handleAddToCart(product)}
                             className="w-full h-9 rounded-lg bg-primary-400 hover:bg-primary-500 text-white text-body-3 font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                           >
+                            <img
+                              src={cartIcon}
+                              alt="Keranjang"
+                              className="w-4 h-4 shrink-0 object-contain rounded bg-white/95 p-0.5"
+                            />
                             <span>+ Keranjang</span>
                           </button>
                         </div>

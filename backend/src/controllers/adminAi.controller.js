@@ -217,7 +217,7 @@ async function callGeminiBriefing(ctx) {
   if (!apiKey) {
     return {
       ok: false,
-      reason: 'GEMINI_API_KEY belum diatur di backend/.env',
+      reason: 'Konfigurasi Deka AI belum diaktifkan di server.',
     };
   }
 
@@ -267,9 +267,7 @@ async function callGeminiBriefing(ctx) {
     });
 
     if (!response.ok) {
-      const errBody = await response.json().catch(() => ({}));
-      const msg = errBody?.error?.message || `HTTP ${response.status}`;
-      return { ok: false, reason: `Gemini API error: ${msg}` };
+      return { ok: false, reason: `Layanan Deka AI sedang sibuk (HTTP ${response.status}).` };
     }
 
     const data = await response.json();
@@ -291,7 +289,7 @@ async function callGeminiBriefing(ctx) {
       !Array.isArray(parsed?.priorities) ||
       parsed.priorities.length === 0
     ) {
-      return { ok: false, reason: 'Format respons Gemini tidak sesuai.' };
+      return { ok: false, reason: 'Format respons Deka AI tidak sesuai.' };
     }
 
     return {
@@ -310,8 +308,8 @@ async function callGeminiBriefing(ctx) {
       ok: false,
       reason:
         err.name === 'AbortError'
-          ? 'Permintaan ke Gemini API melebihi batas waktu.'
-          : err.message,
+          ? 'Permintaan ke Deka AI melebihi batas waktu.'
+          : 'Koneksi ke Deka AI terganggu.',
     };
   } finally {
     clearTimeout(timeout);
@@ -352,8 +350,8 @@ async function generateAiExecutiveBriefing(req, res) {
       payload = {
         summary: geminiResult.summary,
         priorities: geminiResult.priorities,
-        source: 'gemini',
-        model: geminiResult.model,
+        source: 'deka-ai',
+        model: 'Deka AI · DesaKita',
         generatedAt: new Date().toISOString(),
         cached: false,
       };
@@ -363,7 +361,7 @@ async function generateAiExecutiveBriefing(req, res) {
         summary: fallback.summary,
         priorities: fallback.priorities,
         source: 'fallback',
-        model: 'DesaKita Rule Engine',
+        model: 'Deka AI · Mode Lokal',
         fallbackReason: geminiResult.reason,
         generatedAt: new Date().toISOString(),
         cached: false,

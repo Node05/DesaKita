@@ -19,14 +19,14 @@ import {
 } from './sieUtils';
 
 const BAR_COLORS = [
+  '#082567',
+  '#0046B8',
+  '#1D4ED8',
   '#2563EB',
-  '#10B981',
-  '#F59E0B',
-  '#7C3AED',
-  '#06B6D4',
-  '#EC4899',
-  '#6366F1',
-  '#14B8A6',
+  '#3B82F6',
+  '#60A5FA',
+  '#93C5FD',
+  '#BFDBFE',
 ];
 
 const DIMENSIONS = [

@@ -112,7 +112,7 @@ export async function exportSieToPdf(sieData, appliedFilter, aiBriefing = null) 
     doc.setFontSize(11);
     doc.setTextColor(0, 38, 89);
     doc.text(
-      `Ringkasan Eksekutif (${aiBriefing.source === 'gemini' ? aiBriefing.model : 'Analisis Otomatis'})`,
+      `Ringkasan Eksekutif (${aiBriefing.source === 'fallback' ? 'Deka AI · Mode Lokal' : 'Deka AI · DesaKita'})`,
       40,
       nextStartY + 4
     );

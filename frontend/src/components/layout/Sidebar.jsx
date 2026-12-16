@@ -89,16 +89,14 @@ export default function SidebarMenu({ activeId: controlledActiveId, onSelect }) 
                 <NavLink
                   to={item.to}
                   onClick={() => handleClick(item.id)}
-                  className={`flex items-center gap-3.5 rounded-2xl px-4 py-3.5 text-[18px] leading-snug transition-colors ${
-                    isActive
-                      ? 'bg-[#D6E4FA] font-bold text-[#082567]'
-                      : 'font-medium text-[#0F296B] hover:bg-[#E1EAF8]'
-                  }`}
+                  className={`flex items-center gap-3.5 rounded-2xl px-4 py-3.5 text-[18px] leading-snug transition-colors ${isActive
+                    ? 'bg-[#D6E4FA] font-bold text-[#082567]'
+                    : 'font-medium text-[#0F296B] hover:bg-[#E1EAF8]'
+                    }`}
                 >
                   <Icon
-                    className={`h-5 w-5 shrink-0 transition-colors ${
-                      isActive ? 'text-[#082567]' : 'text-[#0F296B]/80'
-                    }`}
+                    className={`h-5 w-5 shrink-0 transition-colors ${isActive ? 'text-[#082567]' : 'text-[#0F296B]/80'
+                      }`}
                   />
                   <span className="truncate">{item.label}</span>
                 </NavLink>

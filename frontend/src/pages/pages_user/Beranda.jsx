@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import UserLayout from "../../components/layout/UserLayout";
 import ProductCard from "../../components/ui/ProductCard";
 import Pagination from "../../components/ui/Pagination";
+import CustomSelect from "../../components/ui/CustomSelect";
 import welcome from "../../assets/welcome-beranda.png";
 import qris from "../../assets/qris-beranda.png";
 import imgsale from "../../assets/img-sale.jpg";
@@ -56,6 +57,7 @@ const formatPriceInput = (value) => {
 };
 
 export default function Beranda() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeCategory = searchParams.get("category") || "";
   const urlQuery = searchParams.get("q") || "";
@@ -221,7 +223,7 @@ export default function Beranda() {
 
   const handleAddToCart = (product, quantity) => {
     addToCart(product, quantity);
-    alert(`Berhasil menambahkan ${quantity}x ${product.name} ke keranjang!`);
+    navigate("/keranjang");
   };
 
   // Hero Banner Carousel Katalog
@@ -376,33 +378,27 @@ export default function Beranda() {
             className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1"
           >
             {/* Filter Kategori */}
-            <div className="relative">
-              <select
-                value={categoryInput}
-                onChange={(e) => setCategoryInput(e.target.value)}
-                className="w-full appearance-none pl-3.5 pr-9 py-2 rounded-xl border border-neutral-200 text-body-3 font-primary text-neutral-500 bg-white focus:outline-none focus:border-primary-400 cursor-pointer"
-              >
-                <option value="">Semua Kategori</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.slug}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-              <svg
-                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="m19.5 8.25-7.5 7.5-7.5-7.5"
-                />
-              </svg>
-            </div>
+            <CustomSelect
+              value={categoryInput}
+              onChange={(val) => setCategoryInput(val)}
+              searchable
+              searchPlaceholder="Cari kategori..."
+              className="w-full sm:w-52"
+              menuWidthClass="min-w-[260px]"
+              options={[
+                { value: "", label: "Semua Kategori" },
+                ...[...categories]
+                  .sort((a, b) =>
+                    String(a.name || "").localeCompare(String(b.name || ""), "id", {
+                      sensitivity: "base",
+                    })
+                  )
+                  .map((cat) => ({
+                    value: cat.slug,
+                    label: cat.name,
+                  })),
+              ]}
+            />
 
             {/* Filter Range Harga */}
             <div className="flex items-center gap-2">
@@ -439,31 +435,19 @@ export default function Beranda() {
           </form>
 
           {/* Sort */}
-          <div className="relative">
-            <select
-              value={activeSort}
-              onChange={(e) => updateFilterParams({ sort: e.target.value })}
-              className="w-full appearance-none pl-3.5 pr-9 py-2 rounded-xl border border-neutral-200 text-body-3 font-primary text-neutral-500 bg-white focus:outline-none focus:border-primary-400 cursor-pointer"
-            >
-              <option value="">Urutkan: Rekomendasi</option>
-              <option value="price_asc">Harga: Termurah</option>
-              <option value="price_desc">Harga: Termahal</option>
-              <option value="newest">Terbaru</option>
-            </select>
-            <svg
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="m19.5 8.25-7.5 7.5-7.5-7.5"
-              />
-            </svg>
-          </div>
+          <CustomSelect
+            value={activeSort}
+            onChange={(val) => updateFilterParams({ sort: val })}
+            className="w-full lg:w-52"
+            menuWidthClass="min-w-[220px]"
+            align="right"
+            options={[
+              { value: "", label: "Urutkan: Rekomendasi" },
+              { value: "price_asc", label: "Harga: Termurah" },
+              { value: "price_desc", label: "Harga: Termahal" },
+              { value: "newest", label: "Terbaru" },
+            ]}
+          />
         </div>
 
         {loading ? (

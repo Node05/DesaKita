@@ -3,7 +3,7 @@ const pool = require('../config/db');
 async function getCategories(req, res) {
   try {
     const result = await pool.query(
-      'SELECT id, name, slug, description, image_url AS image FROM categories ORDER BY id ASC'
+      'SELECT id, name, slug, description, image_url AS image FROM categories ORDER BY name ASC'
     );
     res.json(result.rows);
   } catch (err) {
