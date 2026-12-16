@@ -411,7 +411,7 @@ async function seed() {
         price: 135000,
         unit: 'botol',
         is_featured: true,
-        image: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=500&q=80',
+        image: 'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?auto=format&fit=crop&w=500&q=80',
       },
       {
         umkmSlug: 'peternakan-madu-sejahtera',
