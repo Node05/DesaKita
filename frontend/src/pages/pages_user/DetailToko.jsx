@@ -3,14 +3,13 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
 import Reveal from '../../components/ui/Reveal';
+import QuantitySelector from '../../components/ui/QuantitySelector';
 import {
   createOrGetChatConversation,
   getAuthToken,
   getUmkmBySlug,
 } from '../../services/api';
 import { addToCart } from '../../services/cart';
-import cartIcon from '../../assets/icons/cart.png';
-import chatIcon from '../../assets/chat.png';
 
 const defaultStoreImage =
   'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=400&q=80';
@@ -57,6 +56,7 @@ export default function DetailToko() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [quantities, setQuantities] = useState({});
 
   useEffect(() => {
     let isMounted = true;
@@ -89,6 +89,7 @@ export default function DetailToko() {
 
   const handleAddToCart = (product) => {
     if (!store) return;
+    const qty = Math.max(1, Number(quantities[product.id] || 1));
     addToCart(
       {
         ...product,
@@ -99,8 +100,9 @@ export default function DetailToko() {
         umkm_district: store.district,
         umkm_phone: store.phone,
       },
-      1
+      qty
     );
+    setQuantities((prev) => ({ ...prev, [product.id]: 1 }));
   };
 
   const handleInAppChat = async () => {
@@ -290,13 +292,8 @@ export default function DetailToko() {
                   <button
                     type="button"
                     onClick={handleInAppChat}
-                    className="h-10 px-5 rounded-lg bg-primary-400 hover:bg-primary-500 text-white text-body-2 font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                    className="h-10 px-5 rounded-lg bg-primary-400 hover:bg-primary-500 text-white text-body-2 font-bold inline-flex items-center justify-center transition cursor-pointer"
                   >
-                    <img
-                      src={chatIcon}
-                      alt="Chat Penjual"
-                      className="w-4 h-4 object-contain shrink-0"
-                    />
                     <span>Chat Penjual</span>
                   </button>
 
@@ -380,18 +377,42 @@ export default function DetailToko() {
                             </p>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => handleAddToCart(product)}
-                            className="w-full h-9 rounded-lg bg-primary-400 hover:bg-primary-500 text-white text-body-3 font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
-                          >
-                            <img
-                              src={cartIcon}
-                              alt="Keranjang"
-                              className="w-4 h-4 shrink-0 object-contain rounded bg-white/95 p-0.5"
-                            />
-                            <span>Tambah ke Keranjang</span>
-                          </button>
+                          <div className="space-y-2.5 pt-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[12px] font-medium text-neutral-400">
+                                Jumlah
+                              </span>
+                              <QuantitySelector
+                                quantity={quantities[product.id] || 1}
+                                min={1}
+                                max={product.stock > 0 ? product.stock : undefined}
+                                onDecrease={() =>
+                                  setQuantities((prev) => ({
+                                    ...prev,
+                                    [product.id]: Math.max(1, (prev[product.id] || 1) - 1),
+                                  }))
+                                }
+                                onIncrease={() =>
+                                  setQuantities((prev) => {
+                                    const current = prev[product.id] || 1;
+                                    const next =
+                                      product.stock > 0
+                                        ? Math.min(product.stock, current + 1)
+                                        : current + 1;
+                                    return { ...prev, [product.id]: next };
+                                  })
+                                }
+                              />
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleAddToCart(product)}
+                              className="w-full h-9 rounded-lg bg-primary-400 hover:bg-primary-500 text-white text-body-3 font-bold inline-flex items-center justify-center transition cursor-pointer"
+                            >
+                              Tambah ke Keranjang
+                            </button>
+                          </div>
                         </div>
                       </article>
                     </Reveal>
