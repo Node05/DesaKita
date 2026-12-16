@@ -46,16 +46,6 @@ function getGoogleMapsUrl(store) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
-function formatWhatsAppUrl(phone, storeName) {
-  if (!phone) return null;
-  const digits = phone.replace(/\D/g, '');
-  const intl = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
-  const text = encodeURIComponent(
-    `Halo ${storeName}, saya ingin bertanya mengenai produk Anda di DesaKita.`
-  );
-  return `https://wa.me/${intl}?text=${text}`;
-}
-
 export default function DetailToko() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -144,7 +134,6 @@ export default function DetailToko() {
     : '';
 
   const mapsUrl = getGoogleMapsUrl(store);
-  const whatsappUrl = store ? formatWhatsAppUrl(store.phone, store.name) : null;
 
   return (
     <div className="min-h-screen bg-neutral-100/60 font-primary text-neutral-500 flex flex-col">
@@ -507,17 +496,6 @@ export default function DetailToko() {
                   >
                     <span>Lihat Lokasi di Google Maps ↗</span>
                   </a>
-
-                  {whatsappUrl && (
-                    <a
-                      href={whatsappUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="w-full h-10 rounded-lg border border-neutral-200 hover:border-tertiary-300 text-neutral-500 hover:text-tertiary-400 text-body-3 font-semibold inline-flex items-center justify-center gap-2 transition"
-                    >
-                      <span>Kontak via WhatsApp</span>
-                    </a>
-                  )}
                 </div>
               </Reveal>
             </section>

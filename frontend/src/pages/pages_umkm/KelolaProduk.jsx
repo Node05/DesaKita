@@ -23,6 +23,7 @@ const EMPTY_FORM = {
   stock: '20',
   description: '',
   image: '',
+  images: [],
   availability: 'available',
 };
 
@@ -112,6 +113,11 @@ export default function KelolaProdukUmkm() {
   const openEditModal = (product) => {
     setEditingId(product.id);
     setFormError('');
+    const existingGallery = Array.isArray(product.images) && product.images.length > 0
+      ? product.images
+      : product.image
+        ? [product.image]
+        : [];
     setForm({
       name: product.name || '',
       sku: product.sku || '',
@@ -120,31 +126,73 @@ export default function KelolaProdukUmkm() {
       unit: product.unit || 'pcs',
       stock: String(product.stock ?? 0),
       description: product.description || '',
-      image: product.image || '',
+      image: existingGallery[0] || '',
+      images: existingGallery,
       availability: product.availability || 'available',
     });
     setModalOpen(true);
   };
 
   const handleUploadProductImage = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
     setFormError('');
-    if (file.size > 5 * 1024 * 1024) {
-      setFormError('Ukuran gambar maksimal 5MB.');
+    const remainingSlots = Math.max(0, 8 - (form.images?.length || 0));
+    if (remainingSlots === 0) {
+      setFormError('Maksimal 8 foto per produk.');
+      e.target.value = '';
       return;
+    }
+    const batch = files.slice(0, remainingSlots);
+    for (const f of batch) {
+      if (f.size > 5 * 1024 * 1024) {
+        setFormError('Ukuran setiap gambar maksimal 5MB.');
+        e.target.value = '';
+        return;
+      }
     }
     setUploadingImage(true);
     try {
-      const res = await uploadImageFile(file, 'products');
-      setForm((f) => ({ ...f, image: res.url }));
-      showToast('Foto produk berhasil diunggah ke Cloudinary.');
+      const uploadedUrls = [];
+      for (const f of batch) {
+        const res = await uploadImageFile(f, 'products');
+        if (res?.url) uploadedUrls.push(res.url);
+      }
+      if (uploadedUrls.length > 0) {
+        setForm((prev) => {
+          const merged = [...(prev.images || [])];
+          for (const u of uploadedUrls) {
+            if (!merged.includes(u)) merged.push(u);
+          }
+          return {
+            ...prev,
+            image: merged[0] || prev.image,
+            images: merged.slice(0, 8),
+          };
+        });
+        showToast(`${uploadedUrls.length} foto produk berhasil diunggah ke Cloudinary.`);
+      }
     } catch (err) {
       setFormError(err.message || 'Gagal mengunggah foto produk.');
     } finally {
       setUploadingImage(false);
       e.target.value = '';
     }
+  };
+
+  const handleRemoveGalleryImage = (urlToRemove) => {
+    setForm((prev) => {
+      const next = (prev.images || []).filter((u) => u !== urlToRemove);
+      return { ...prev, images: next, image: next[0] || '' };
+    });
+  };
+
+  const handleSetPrimaryImage = (url) => {
+    setForm((prev) => {
+      const rest = (prev.images || []).filter((u) => u !== url);
+      const next = [url, ...rest];
+      return { ...prev, images: next, image: url };
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -166,6 +214,12 @@ export default function KelolaProdukUmkm() {
 
     setSubmitting(true);
     try {
+      const galleryList = [];
+      if (form.image.trim()) galleryList.push(form.image.trim());
+      for (const u of form.images || []) {
+        const clean = String(u || '').trim();
+        if (clean && !galleryList.includes(clean)) galleryList.push(clean);
+      }
       const payload = {
         name: form.name.trim(),
         sku: form.sku.trim(),
@@ -174,7 +228,8 @@ export default function KelolaProdukUmkm() {
         unit: form.unit.trim() || 'pcs',
         stock: Math.max(0, parseInt(form.stock, 10) || 0),
         description: form.description.trim(),
-        image: form.image.trim(),
+        image: galleryList[0] || '',
+        images: galleryList.slice(0, 8),
         availability: form.availability,
       };
 
@@ -545,38 +600,79 @@ export default function KelolaProdukUmkm() {
               </div>
 
               <div>
-                <label className="block text-[12px] font-semibold text-slate-600">Foto Produk</label>
-                <div className="mt-1.5 flex items-center gap-3">
-                  {form.image ? (
-                    <img
-                      src={form.image}
-                      alt="Preview produk"
-                      className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-[11px] font-semibold text-slate-400">
-                      Foto
-                    </div>
-                  )}
-                  <div className="flex-1 space-y-1.5">
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-[12px] font-semibold text-[#082567] transition-colors hover:bg-slate-100">
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif"
-                        onChange={handleUploadProductImage}
-                        disabled={uploadingImage}
-                        className="hidden"
-                      />
-                      <span>{uploadingImage ? 'Mengunggah ke Cloudinary...' : 'Upload Foto (JPG/PNG/WebP)'}</span>
-                    </label>
-                    <input
-                      type="url"
-                      value={form.image}
-                      onChange={(e) => setForm((f) => ({ ...f, image: e.target.value }))}
-                      placeholder="Atau tempel URL gambar..."
-                      className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-[12px] focus:border-[#2563EB] focus:outline-none"
-                    />
+                <div className="flex items-center justify-between">
+                  <label className="block text-[12px] font-semibold text-slate-600">
+                    Galeri Foto Produk ({form.images?.length || 0}/8)
+                  </label>
+                  <span className="text-[11px] text-slate-400">Bisa pilih beberapa foto sekaligus</span>
+                </div>
+
+                {Array.isArray(form.images) && form.images.length > 0 && (
+                  <div className="mt-2 grid grid-cols-4 gap-2">
+                    {form.images.map((imgUrl, idx) => (
+                      <div
+                        key={imgUrl}
+                        className={`group relative aspect-square overflow-hidden rounded-xl border ${
+                          idx === 0 ? 'border-[#2563EB] ring-2 ring-[#2563EB]/25' : 'border-slate-200'
+                        }`}
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`Foto ${idx + 1}`}
+                          onClick={() => handleSetPrimaryImage(imgUrl)}
+                          title={idx === 0 ? 'Foto Utama' : 'Klik untuk jadikan Foto Utama'}
+                          className="h-full w-full cursor-pointer object-cover"
+                        />
+                        {idx === 0 && (
+                          <span className="absolute bottom-1 left-1 rounded bg-[#082567]/85 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                            Utama
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveGalleryImage(imgUrl)}
+                          title="Hapus foto"
+                          className="absolute right-1 top-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/65 text-[10px] font-bold text-white opacity-90 hover:bg-rose-600"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
                   </div>
+                )}
+
+                <div className="mt-2 space-y-1.5">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-[12px] font-semibold text-[#082567] transition-colors hover:bg-slate-100">
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={handleUploadProductImage}
+                      disabled={uploadingImage || (form.images?.length || 0) >= 8}
+                      className="hidden"
+                    />
+                    <span>
+                      {uploadingImage
+                        ? 'Mengunggah ke Cloudinary...'
+                        : '+ Upload Foto Produk (JPG/PNG/WebP)'}
+                    </span>
+                  </label>
+                  <input
+                    type="url"
+                    value={form.image}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setForm((f) => ({
+                        ...f,
+                        image: val,
+                        images: val.trim()
+                          ? [val.trim(), ...(f.images || []).filter((u) => u !== f.image && u !== val.trim())].slice(0, 8)
+                          : (f.images || []).filter((u) => u !== f.image),
+                      }));
+                    }}
+                    placeholder="Atau tempel URL foto utama..."
+                    className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-[12px] focus:border-[#2563EB] focus:outline-none"
+                  />
                 </div>
               </div>
 

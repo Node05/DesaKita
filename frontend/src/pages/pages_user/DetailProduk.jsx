@@ -72,6 +72,10 @@ export default function DetailProduk() {
 
   const [product, setProduct] = useState(null);
   const [selectedImage, setSelectedImage] = useState("");
+  const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 });
+  const [isHoverZoom, setIsHoverZoom] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxZoomed, setLightboxZoomed] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState("deskripsi");
   const [loading, setLoading] = useState(true);
@@ -219,14 +223,48 @@ export default function DetailProduk() {
     }
   };
 
-  const formatWhatsAppUrl = (phone, productName) => {
-    if (!phone) return null;
-    const digits = phone.replace(/\D/g, "");
-    const intl = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
-    const text = encodeURIComponent(
-      `Halo, saya tertarik dengan produk "${productName}" di DesaKita.`,
-    );
-    return `https://wa.me/${intl}?text=${text}`;
+  const galleryImages =
+    Array.isArray(product?.images) && product.images.length > 0
+      ? product.images
+      : [selectedImage || defaultProductImage];
+  const currentImageIndex = Math.max(
+    0,
+    galleryImages.indexOf(selectedImage || galleryImages[0]),
+  );
+
+  const handleSelectByIndex = (nextIdx) => {
+    const wrapped =
+      (nextIdx + galleryImages.length) % galleryImages.length;
+    setSelectedImage(galleryImages[wrapped]);
+    setLightboxZoomed(false);
+  };
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setLightboxOpen(false);
+        setLightboxZoomed(false);
+      } else if (e.key === "ArrowRight" && galleryImages.length > 1) {
+        const nextIdx = (currentImageIndex + 1) % galleryImages.length;
+        setSelectedImage(galleryImages[nextIdx]);
+        setLightboxZoomed(false);
+      } else if (e.key === "ArrowLeft" && galleryImages.length > 1) {
+        const prevIdx =
+          (currentImageIndex - 1 + galleryImages.length) % galleryImages.length;
+        setSelectedImage(galleryImages[prevIdx]);
+        setLightboxZoomed(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxOpen, currentImageIndex, galleryImages]);
+
+  const handleMainImageMouseMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    setZoomPos({ x, y });
   };
 
   const isLoggedIn = Boolean(getAuthToken());
@@ -312,36 +350,129 @@ export default function DetailProduk() {
         ) : (
           <>
             <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-              {/* Kolom Kiri */}
+              {/* Kolom Kiri — Galeri Interaktif dengan Hover Zoom & Lightbox */}
               <div className="lg:col-span-6">
-                {/* Foto Utama */}
-                <div className="w-full aspect-[4/3] rounded-xl overflow-hidden bg-neutral-100 border border-neutral-200">
+                {/* Foto Utama (Hover Zoom + Tombol Perbesar Lightbox) */}
+                <div
+                  className="group relative w-full aspect-square sm:aspect-[4/3] rounded-2xl overflow-hidden bg-neutral-50 border border-neutral-200 cursor-zoom-in select-none"
+                  onMouseEnter={() => setIsHoverZoom(true)}
+                  onMouseLeave={() => setIsHoverZoom(false)}
+                  onMouseMove={handleMainImageMouseMove}
+                  onClick={() => {
+                    setLightboxZoomed(false);
+                    setLightboxOpen(true);
+                  }}
+                >
                   <img
-                    src={selectedImage}
+                    src={selectedImage || galleryImages[0]}
                     alt={product.name}
-                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = defaultProductImage;
+                    }}
+                    style={
+                      isHoverZoom
+                        ? {
+                            transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`,
+                            transform: "scale(1.95)",
+                          }
+                        : undefined
+                    }
+                    className="w-full h-full object-contain p-2 sm:p-4 transition-transform duration-150 ease-out"
                   />
+
+                  {/* Tombol Ikon Kaca Pembesar (Pojok Kanan Atas) */}
+                  <button
+                    type="button"
+                    aria-label="Perbesar foto produk"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setLightboxZoomed(false);
+                      setLightboxOpen(true);
+                    }}
+                    className="absolute top-3.5 right-3.5 z-10 w-10 h-10 rounded-full bg-white/95 border border-neutral-200 text-neutral-500 hover:text-primary-400 hover:border-primary-300 shadow-sm flex items-center justify-center transition cursor-pointer"
+                  >
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle cx="11" cy="11" r="7" />
+                      <path strokeLinecap="round" d="m20 20-3.5-3.5" />
+                      <path strokeLinecap="round" d="M11 8v6M8 11h6" />
+                    </svg>
+                  </button>
+
+                  {/* Panah Kiri/Kanan jika lebih dari 1 gambar */}
+                  {galleryImages.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Foto sebelumnya"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectByIndex(currentImageIndex - 1);
+                        }}
+                        className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/90 border border-neutral-200 text-neutral-500 hover:text-primary-400 shadow-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Foto berikutnya"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectByIndex(currentImageIndex + 1);
+                        }}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/90 border border-neutral-200 text-neutral-500 hover:text-primary-400 shadow-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                        </svg>
+                      </button>
+                    </>
+                  )}
+
+                  {/* Indikator Zoom & Jumlah Foto */}
+                  <div className="pointer-events-none absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between text-[11px] font-semibold">
+                    <span className="rounded-full bg-white/90 border border-neutral-200 px-2.5 py-1 text-neutral-400 shadow-xs">
+                      {isHoverZoom ? "Mode Zoom Aktif" : "Arahkan kursor / klik untuk zoom"}
+                    </span>
+                    {galleryImages.length > 1 && (
+                      <span className="rounded-full bg-[#082567]/85 px-2.5 py-1 text-white tabular-nums">
+                        {currentImageIndex + 1} / {galleryImages.length}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                {/* Thumbnail */}
-                {Array.isArray(product.images) && product.images.length > 1 && (
-                  <div className="mt-3 grid grid-cols-4 sm:grid-cols-5 gap-3">
-                    {product.images.map((imgUrl, idx) => {
-                      const isActive = imgUrl === selectedImage;
+                {/* Grid Thumbnail 4 Kolom di Bawah Foto Utama */}
+                {galleryImages.length > 1 && (
+                  <div className="mt-3.5 grid grid-cols-4 gap-3">
+                    {galleryImages.map((imgUrl, idx) => {
+                      const isActive = idx === currentImageIndex;
                       return (
                         <button
-                          key={idx}
+                          key={`${imgUrl}-${idx}`}
                           type="button"
                           onClick={() => setSelectedImage(imgUrl)}
-                          className={`aspect-square rounded-lg overflow-hidden border transition cursor-pointer ${
+                          className={`aspect-square rounded-xl overflow-hidden bg-neutral-50 border transition cursor-pointer ${
                             isActive
-                              ? "border-primary-400 ring-2 ring-primary-400/30"
-                              : "border-neutral-200 hover:border-neutral-300"
+                              ? "border-primary-400 ring-2 ring-primary-400/30 opacity-100"
+                              : "border-neutral-200 opacity-70 hover:opacity-100 hover:border-primary-300"
                           }`}
                         >
                           <img
                             src={imgUrl}
                             alt={`${product.name} ${idx + 1}`}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = defaultProductImage;
+                            }}
                             className="w-full h-full object-cover"
                           />
                         </button>
@@ -590,19 +721,6 @@ export default function DetailProduk() {
                   </span>
                 </button>
 
-                {product.umkm_phone && (
-                  <a
-                    href={formatWhatsAppUrl(product.umkm_phone, product.name)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-3 w-full h-10 rounded-lg border border-neutral-200 hover:border-tertiary-300 text-neutral-500 hover:text-tertiary-400 font-primary font-semibold text-body-3 inline-flex items-center justify-center gap-2 transition"
-                  >
-                    <span>
-                      Tanya Penjual via WhatsApp ({product.umkm_phone})
-                    </span>
-                  </a>
-                )}
-
                 {/* Info Toko */}
                 <div className="mt-8 pt-6 border-t border-neutral-200 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5 min-w-0">
@@ -740,6 +858,120 @@ export default function DetailProduk() {
           </>
         )}
       </main>
+
+      {/* Modal Lightbox Perbesar Gambar (Full-Screen Zoom) */}
+      {lightboxOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-xs flex flex-col items-center justify-between p-4 sm:p-6"
+          onClick={() => {
+            setLightboxOpen(false);
+            setLightboxZoomed(false);
+          }}
+        >
+          {/* Top Bar Lightbox */}
+          <div
+            className="w-full max-w-5xl flex items-center justify-between text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="min-w-0">
+              <p className="text-body-2 font-bold truncate">{product?.name}</p>
+              <p className="text-[12px] text-white/70">
+                Foto {currentImageIndex + 1} dari {galleryImages.length} • Klik gambar untuk{" "}
+                {lightboxZoomed ? "perkecil (1x)" : "perbesar (2x)"}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setLightboxZoomed((z) => !z)}
+                className="rounded-lg bg-white/15 hover:bg-white/25 px-3 py-1.5 text-[12px] font-semibold text-white transition cursor-pointer"
+              >
+                {lightboxZoomed ? "Zoom 1x" : "Zoom 2x"}
+              </button>
+              <button
+                type="button"
+                aria-label="Tutup pratinjau"
+                onClick={() => {
+                  setLightboxOpen(false);
+                  setLightboxZoomed(false);
+                }}
+                className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center transition cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          {/* Main Lightbox Stage */}
+          <div
+            className="relative flex-1 w-full max-w-5xl flex items-center justify-center overflow-auto my-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {galleryImages.length > 1 && (
+              <button
+                type="button"
+                aria-label="Foto sebelumnya"
+                onClick={() => handleSelectByIndex(currentImageIndex - 1)}
+                className="fixed left-4 sm:left-8 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition cursor-pointer"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.4" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+                </svg>
+              </button>
+            )}
+
+            <img
+              src={selectedImage || galleryImages[0]}
+              alt={product?.name}
+              onClick={() => setLightboxZoomed((z) => !z)}
+              className={`rounded-2xl bg-white transition-transform duration-200 ${
+                lightboxZoomed
+                  ? "scale-150 sm:scale-175 cursor-zoom-out max-h-[75vh] object-contain"
+                  : "max-h-[72vh] max-w-full object-contain cursor-zoom-in"
+              }`}
+            />
+
+            {galleryImages.length > 1 && (
+              <button
+                type="button"
+                aria-label="Foto berikutnya"
+                onClick={() => handleSelectByIndex(currentImageIndex + 1)}
+                className="fixed right-4 sm:right-8 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition cursor-pointer"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.4" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                </svg>
+              </button>
+            )}
+          </div>
+
+          {/* Bottom Thumbnail Strip */}
+          {galleryImages.length > 1 && (
+            <div
+              className="flex items-center gap-2.5 overflow-x-auto max-w-full pb-1"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {galleryImages.map((imgUrl, idx) => (
+                <button
+                  key={`lb-${imgUrl}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    setSelectedImage(imgUrl);
+                    setLightboxZoomed(false);
+                  }}
+                  className={`w-14 h-14 shrink-0 rounded-lg overflow-hidden border-2 transition cursor-pointer ${
+                    idx === currentImageIndex
+                      ? "border-primary-300 opacity-100"
+                      : "border-transparent opacity-55 hover:opacity-90"
+                  }`}
+                >
+                  <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

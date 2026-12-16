@@ -524,6 +524,11 @@ async function getMyProducts(req, res) {
            p.created_at,
            pi.image_path AS image,
            COALESCE((
+             SELECT json_agg(img.image_path ORDER BY img.is_primary DESC, img.id ASC)
+             FROM product_images img
+             WHERE img.product_id = p.id
+           ), '[]'::json) AS images,
+           COALESCE((
              SELECT SUM(oi.quantity)
              FROM order_items oi
              JOIN orders o ON o.id = oi.order_id
@@ -574,6 +579,7 @@ async function createMyProduct(req, res) {
       description = '',
       availability = 'available',
       image = '',
+      images = [],
     } = req.body || {};
 
     const cleanName = String(name || '').trim();
@@ -627,18 +633,27 @@ async function createMyProduct(req, res) {
     );
 
     const product = inserted.rows[0];
+    const galleryList = [];
     const cleanImage = String(image || '').trim();
-    if (cleanImage) {
+    if (cleanImage) galleryList.push(cleanImage);
+    if (Array.isArray(images)) {
+      for (const imgUrl of images) {
+        const u = String(imgUrl || '').trim();
+        if (u && !galleryList.includes(u)) galleryList.push(u);
+      }
+    }
+    const finalImages = galleryList.slice(0, 8);
+    for (let i = 0; i < finalImages.length; i += 1) {
       await client.query(
-        `INSERT INTO product_images (product_id, image_path, is_primary) VALUES ($1, $2, true)`,
-        [product.id, cleanImage]
+        `INSERT INTO product_images (product_id, image_path, is_primary) VALUES ($1, $2, $3)`,
+        [product.id, finalImages[i], i === 0]
       );
     }
 
     await client.query('COMMIT');
     return res.status(201).json({
       message: 'Produk berhasil ditambahkan dan tayang di katalog.',
-      product: { ...product, image: cleanImage || null, sold: 0 },
+      product: { ...product, image: finalImages[0] || null, images: finalImages, sold: 0 },
     });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
@@ -670,7 +685,7 @@ async function updateMyProduct(req, res) {
       return res.status(404).json({ error: 'Produk tidak ditemukan di toko Anda.' });
     }
 
-    const { name, category_id, price, unit, stock, sku, description, availability, image } =
+    const { name, category_id, price, unit, stock, sku, description, availability, image, images } =
       req.body || {};
 
     await client.query('BEGIN');
@@ -712,7 +727,25 @@ async function updateMyProduct(req, res) {
       ]
     );
 
-    if (image !== undefined && String(image).trim()) {
+    if (Array.isArray(images)) {
+      const galleryList = [];
+      const cleanMain = String(image || '').trim();
+      if (cleanMain) galleryList.push(cleanMain);
+      for (const imgUrl of images) {
+        const u = String(imgUrl || '').trim();
+        if (u && !galleryList.includes(u)) galleryList.push(u);
+      }
+      const finalImages = galleryList.slice(0, 8);
+      if (finalImages.length > 0) {
+        await client.query('DELETE FROM product_images WHERE product_id = $1', [productId]);
+        for (let i = 0; i < finalImages.length; i += 1) {
+          await client.query(
+            'INSERT INTO product_images (product_id, image_path, is_primary) VALUES ($1, $2, $3)',
+            [productId, finalImages[i], i === 0]
+          );
+        }
+      }
+    } else if (image !== undefined && String(image).trim()) {
       const cleanImg = String(image).trim();
       const imgExists = await client.query(
         'SELECT id FROM product_images WHERE product_id = $1 ORDER BY is_primary DESC, id ASC LIMIT 1',
