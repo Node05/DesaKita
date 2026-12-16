@@ -4,6 +4,7 @@ import Reveal from './ui/Reveal';
 import iconPengiriman from '../assets/icons/Pengiriman.svg';
 import iconPengembalian from '../assets/icons/Pengembalian.svg';
 import iconHarga from '../assets/icons/Harga.svg';
+import iconEscrow from '../assets/icons/Escrow.svg';
 
 const features = [
   {
@@ -12,7 +13,7 @@ const features = [
     description:
       'Pengiriman rantai dingin (cold chain) untuk hasil tani segar dan gratis ongkir untuk pembelian di atas Rp. 1.000.000.',
     icon: iconPengiriman,
-    size: 'w-14 h-14', // dibesarkan sedikit biar seimbang
+    size: 'w-12 h-12',
   },
   {
     id: 'pengembalian',
@@ -35,8 +36,8 @@ const features = [
     title: 'Transaksi ESCROW',
     description:
       'Dana pembayaran hanya diteruskan ke petani setelah pesanan tiba di tangan Anda dengan selamat dan terverifikasi.',
-    icon: iconPengiriman,
-    size: 'w-14 h-14',
+    icon: iconEscrow,
+    size: 'w-11 h-11',
   },
 ];
 
@@ -70,17 +71,13 @@ export default function KomitmenPelayanan() {
           {features.map((item, idx) => (
             <Reveal key={item.id} delay={idx * 90} className="flex items-start gap-3.5">
 
-              {/* Slot Tempat SVG */}
-              <div className="shrink-0 mt-0.5 w-11 h-11 flex items-center justify-center">
-                {item.icon ? (
-                  <img
-                    src={item.icon}
-                    alt={item.title}
-                    className="w-full h-full object-contain"
-                  />
-                ) : (
-                  <div className="w-full h-full rounded-lg border-2 border-dashed border-slate-300 bg-slate-200/60" />
-                )}
+              {/* Slot Tempat SVG Biru Primary */}
+              <div className={`shrink-0 mt-0.5 ${item.size} flex items-center justify-center`}>
+                <img
+                  src={item.icon}
+                  alt={item.title}
+                  className="w-full h-full object-contain"
+                />
               </div>
 
               {/* Judul & Deskripsi */}
