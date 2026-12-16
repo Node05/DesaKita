@@ -51,14 +51,18 @@ const categoryImageMap = {
 const defaultCategoryImage =
   'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=600&h=600&q=80';
 
-const INITIAL_VISIBLE_COUNT = 10;
+const FEATURED_LANDING_SLUGS = [
+  'pertanian',
+  'peternakan',
+  'sembako',
+  'fashion',
+];
 
 export default function KategoriUnggulan({ onSelectCategory }) {
   const navigate = useNavigate();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [showAll, setShowAll] = useState(false);
 
   const handleCategoryClick = (item) => {
     if (!getAuthToken()) {
@@ -106,9 +110,11 @@ export default function KategoriUnggulan({ onSelectCategory }) {
     };
   }, []);
 
-  const visibleCategories = showAll
-    ? categories
-    : categories.slice(0, INITIAL_VISIBLE_COUNT);
+  const featuredCategories = FEATURED_LANDING_SLUGS.map((slug) =>
+    categories.find((c) => c.slug === slug)
+  ).filter(Boolean);
+  const visibleCategories =
+    featuredCategories.length > 0 ? featuredCategories : categories.slice(0, 4);
 
   return (
     <section
@@ -117,36 +123,22 @@ export default function KategoriUnggulan({ onSelectCategory }) {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header Section */}
-        <Reveal className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-slate-600">
-              Kategori Belanja
-            </p>
-            <h2 className="mt-1 text-2xl sm:text-3xl font-bold text-[#0F9D8A] tracking-tight">
-              Temukan Kategori Lengkap
-            </h2>
-            <p className="mt-2 text-xs sm:text-sm text-slate-600">
-              Mulai dari komoditas segar, kuliner, kebutuhan hewan, elektronik, fashion, hingga peralatan rumah tangga.
-            </p>
-          </div>
-
-          {categories.length > INITIAL_VISIBLE_COUNT && (
-            <button
-              type="button"
-              onClick={() => setShowAll((prev) => !prev)}
-              className="self-start sm:self-auto shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-primary-300/40 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-primary-400 hover:bg-primary-100/15 transition cursor-pointer"
-            >
-              {showAll
-                ? 'Tampilkan Lebih Sedikit'
-                : `Lihat Semua Kategori (${categories.length})`}
-            </button>
-          )}
+        <Reveal>
+          <p className="text-xs font-medium text-slate-600">
+            Kategori Unggulan
+          </p>
+          <h2 className="mt-1 text-2xl sm:text-3xl font-bold text-[#0F9D8A] tracking-tight">
+            Temukan Kategori Unggulan
+          </h2>
+          <p className="mt-2 text-xs sm:text-sm text-slate-600">
+            Pilih kategori unggulan di bawah ini atau jelajahi seluruh kategori lengkap di halaman katalog Beranda.
+          </p>
         </Reveal>
 
-        {/* Status Loading / Error / Kosong / Grid */}
+        {/* Status Loading / Error / Kosong / Grid 4 Kategori */}
         {loading ? (
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
-            {Array.from({ length: 10 }).map((_, idx) => (
+          <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {Array.from({ length: 4 }).map((_, idx) => (
               <div
                 key={idx}
                 className="rounded-xl overflow-hidden bg-white shadow-sm animate-pulse"
@@ -160,62 +152,46 @@ export default function KategoriUnggulan({ onSelectCategory }) {
           <p className="mt-8 text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
             {error}
           </p>
-        ) : categories.length === 0 ? (
+        ) : visibleCategories.length === 0 ? (
           <p className="mt-8 text-sm text-slate-500">
             Belum ada kategori tersedia.
           </p>
         ) : (
-          <>
-            <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
-              {visibleCategories.map((item, idx) => {
-                const image =
-                  categoryImageMap[item.slug] ||
-                  item.image ||
-                  defaultCategoryImage;
+          <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {visibleCategories.map((item, idx) => {
+              const image =
+                categoryImageMap[item.slug] ||
+                item.image ||
+                defaultCategoryImage;
 
-                return (
-                  <Reveal key={item.id} delay={(idx % 5) * 60}>
-                    <button
-                      type="button"
-                      onClick={() => handleCategoryClick(item)}
-                      className="w-full h-full group flex flex-col rounded-xl overflow-hidden bg-white shadow-sm hover:shadow-md transition text-left cursor-pointer"
-                    >
-                      {/* Foto Kategori */}
-                      <div className="w-full aspect-square overflow-hidden bg-slate-200">
-                        <img
-                          src={image}
-                          alt={item.name}
-                          loading="lazy"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      </div>
+              return (
+                <Reveal key={item.id} delay={idx * 70}>
+                  <button
+                    type="button"
+                    onClick={() => handleCategoryClick(item)}
+                    className="w-full h-full group flex flex-col rounded-xl overflow-hidden bg-white shadow-sm hover:shadow-md transition text-left cursor-pointer"
+                  >
+                    {/* Foto Kategori */}
+                    <div className="w-full aspect-square overflow-hidden bg-slate-200">
+                      <img
+                        src={image}
+                        alt={item.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
 
-                      {/* Bar Label Biru di Bawah */}
-                      <div className="w-full flex-1 flex items-center justify-center bg-[#113F7C] group-hover:bg-[#0D3263] py-3 px-2.5 text-center transition-colors">
-                        <span className="text-xs sm:text-sm font-semibold text-white leading-snug">
-                          {item.name}
-                        </span>
-                      </div>
-                    </button>
-                  </Reveal>
-                );
-              })}
-            </div>
-
-            {categories.length > INITIAL_VISIBLE_COUNT && (
-              <div className="mt-7 text-center">
-                <button
-                  type="button"
-                  onClick={() => setShowAll((prev) => !prev)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-white border border-slate-200 px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#113F7C] shadow-xs hover:bg-slate-50 transition cursor-pointer"
-                >
-                  {showAll
-                    ? 'Tampilkan 10 Kategori Utama ↑'
-                    : `Tampilkan Semua ${categories.length} Kategori ↓`}
-                </button>
-              </div>
-            )}
-          </>
+                    {/* Bar Label Biru di Bawah */}
+                    <div className="w-full flex-1 flex items-center justify-center bg-[#113F7C] group-hover:bg-[#0D3263] py-3.5 px-3 text-center transition-colors">
+                      <span className="text-xs sm:text-sm font-semibold text-white leading-snug">
+                        {item.name}
+                      </span>
+                    </div>
+                  </button>
+                </Reveal>
+              );
+            })}
+          </div>
         )}
       </div>
     </section>
