@@ -34,7 +34,6 @@ const FAQ = [
 ];
 
 export default function JaminanPengembalian() {
-  const [openId, setOpenId] = useState(FAQ[0].id);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -53,19 +52,22 @@ export default function JaminanPengembalian() {
   return (
     <CareLayout
       title="Jaminan Pengembalian"
-      subtitle="Ketentuan pembatalan pesanan, syarat pengajuan komplain, dan proses pengembalian dana."
+      subtitle="Ketentuan pembatalan pesanan, syarat pengajuan komplain, dan proses pengembalian dana"
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >
       {!searchQuery && (
-        <section className="pb-7">
-          <h2 className="text-[14px] font-bold text-slate-800">
-            Kondisi yang Dapat Diajukan
+        <section className="pb-8">
+          <h2 className="text-[13px] font-medium text-slate-400">
+            Kondisi yang dapat diajukan
           </h2>
-          <ul className="mt-3 space-y-2 list-disc pl-5 text-[13.5px] text-slate-600 leading-relaxed marker:text-slate-400">
-            {CONDITIONS.map((item) => (
-              <li key={item} className="pl-1">
-                {item}
+          <ul className="mt-3 space-y-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-5 text-[14.5px] text-slate-600 leading-[1.75] text-justify">
+            {CONDITIONS.map((item, idx) => (
+              <li key={item} className="flex items-baseline gap-3.5">
+                <span className="text-[12px] font-semibold text-[#0046B8] tabular-nums shrink-0">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span>{item}</span>
               </li>
             ))}
           </ul>
@@ -73,60 +75,47 @@ export default function JaminanPengembalian() {
       )}
 
       {filteredFaq.length === 0 ? (
-        <p className="py-8 text-body-2 text-neutral-400">
-          Tidak ditemukan topik yang cocok dengan "{searchQuery}".
-        </p>
+        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-6 py-8 text-center">
+          <p className="text-[14.5px] font-medium text-slate-700">
+            Tidak ditemukan topik yang cocok dengan &ldquo;{searchQuery}&rdquo;
+          </p>
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="mt-2 cursor-pointer text-[14px] font-medium text-[#0046B8] hover:underline"
+          >
+            Tampilkan semua pertanyaan
+          </button>
+        </div>
       ) : (
-        <ul className="divide-y divide-neutral-200 border-t border-neutral-200">
-          {filteredFaq.map((item) => {
-            const isOpen = openId === item.id;
-            return (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  onClick={() => setOpenId(isOpen ? '' : item.id)}
-                  aria-expanded={isOpen}
-                  className="w-full flex items-center justify-between gap-4 py-4 text-left cursor-pointer group"
-                >
-                  <span
-                    className={`text-body-2 transition ${
-                      isOpen
-                        ? 'text-primary-500 font-semibold'
-                        : 'font-medium text-neutral-500 group-hover:text-primary-400'
-                    }`}
-                  >
+        <div className="divide-y divide-slate-200/80 border-t border-slate-200/80">
+          {filteredFaq.map((item, idx) => (
+            <article key={item.id} className="py-7">
+              <div className="flex items-baseline gap-3.5">
+                <span className="text-[12px] font-semibold text-[#0046B8] tabular-nums shrink-0">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <div className="min-w-0 max-w-[66ch]">
+                  <h3 className="text-[16px] font-semibold text-[#082567] tracking-[-0.01em] leading-[1.4]">
                     {item.q}
-                  </span>
-                  <svg
-                    className={`w-4 h-4 text-neutral-400 shrink-0 transition-transform ${
-                      isOpen ? 'rotate-90 text-primary-400' : ''
-                    }`}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    viewBox="0 0 24 24"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                  </svg>
-                </button>
-                {isOpen && (
-                  <p className="pb-5 pr-4 text-body-2 text-neutral-400 leading-7">
+                  </h3>
+                  <p className="mt-2.5 text-[14.5px] text-slate-600 leading-[1.8] text-justify">
                     {item.a}
                   </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
       )}
 
-      <p className="mt-8 pt-6 border-t border-neutral-200 text-body-3 text-neutral-400">
+      <p className="mt-6 pt-6 border-t border-slate-200/80 text-[13px] text-slate-500">
         Pengaduan dapat dikirim ke{' '}
-        <a href="mailto:halo@desakita.id" className="font-semibold text-primary-400 hover:underline">
+        <a href="mailto:halo@desakita.id" className="font-medium text-[#0046B8] hover:underline">
           halo@desakita.id
         </a>{' '}
-        atau WhatsApp +62 812-3456-7890. Lihat juga Pasal 8{' '}
-        <Link to="/syarat-ketentuan" className="font-semibold text-primary-400 hover:underline">
+        atau WhatsApp <span className="tabular-nums">+62 812-3456-7890</span>. Lihat juga Pasal 8{' '}
+        <Link to="/syarat-ketentuan" className="font-medium text-[#0046B8] hover:underline">
           Syarat &amp; Ketentuan
         </Link>
         .

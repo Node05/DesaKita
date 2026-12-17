@@ -262,11 +262,10 @@ export default function DetailToko() {
 
                       <span className="inline-flex items-center gap-1">
                         <svg
-                          className={`w-3.5 h-3.5 ${
-                            Number(store.review_count) > 0
-                              ? 'text-[#F59E0B]'
-                              : 'text-neutral-300'
-                          }`}
+                          className={`w-3.5 h-3.5 ${Number(store.review_count) > 0
+                            ? 'text-[#F59E0B]'
+                            : 'text-neutral-300'
+                            }`}
                           fill="currentColor"
                           viewBox="0 0 20 20"
                         >
@@ -450,9 +449,8 @@ export default function DetailToko() {
                         {Array.from({ length: 5 }).map((_, i) => (
                           <svg
                             key={i}
-                            className={`w-3.5 h-3.5 ${
-                              i < review.rating ? 'text-[#F59E0B]' : 'text-neutral-200'
-                            }`}
+                            className={`w-3.5 h-3.5 ${i < review.rating ? 'text-[#F59E0B]' : 'text-neutral-200'
+                              }`}
                             fill="currentColor"
                             viewBox="0 0 20 20"
                           >

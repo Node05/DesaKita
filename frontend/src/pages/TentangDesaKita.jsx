@@ -3,37 +3,30 @@ import { Link } from 'react-router-dom';
 import CareLayout from '../components/layout/CareLayout';
 import node5Logo from '../assets/Node5.png';
 
-// Lengkapi nama, peran, deskripsi, atau tambahkan URL/import foto anggota tim Node5 di sini
 const node5Team = [
   {
-    name: 'Anggota 1',
-    role: 'Project Lead',
-    photo: '',
-    note: 'Koordinasi fitur dan arah pengembangan DesaKita.',
+    initials: 'HF',
+    name: 'Hafid Fathurrohman',
+    university: 'UPN “Veteran” Jawa Timur',
+    roles: ['Project Lead', 'Backend Developer', 'Testing', 'Deployment', 'Documentation'],
   },
   {
-    name: 'Anggota 2',
-    role: 'Frontend Developer',
-    photo: '',
-    note: 'Pengembangan antarmuka pengguna dengan React.',
+    initials: 'ZW',
+    name: 'Zaki Wira Laksamana',
+    university: 'UPN “Veteran” Jawa Timur',
+    roles: ['UI/UX Designer', 'Frontend Developer', 'Testing', 'Documentation'],
   },
   {
-    name: 'Anggota 3',
-    role: 'Backend Developer',
-    photo: '',
-    note: 'Perancangan API, autentikasi, dan logika server.',
+    initials: 'AD',
+    name: 'Alya Darwanti Armunanto',
+    university: 'UPN “Veteran” Jawa Timur',
+    roles: ['UI/UX Designer', 'Frontend Developer', 'Testing', 'Documentation'],
   },
   {
-    name: 'Anggota 4',
-    role: 'Database Engineer',
-    photo: '',
-    note: 'Perancangan skema PostgreSQL dan integrasi data.',
-  },
-  {
-    name: 'Anggota 5',
-    role: 'UI/UX Designer',
-    photo: '',
-    note: 'Penyusunan desain visual dan alur pengalaman pengguna.',
+    initials: 'TA',
+    name: 'Tsaqib Abdan Syakura',
+    university: 'Universitas Pendidikan Indonesia',
+    roles: ['Backend Developer', 'Testing', 'Database Administrator'],
   },
 ];
 
@@ -68,7 +61,7 @@ const faqList = [
     category: 'Pembeli',
     question: 'Bagaimana cara menghubungi penjual sebelum membeli?',
     answer:
-      'Kamu bisa langsung menekan tombol Chat Penjual di halaman produk atau Chat Toko di halaman toko, atau membuka ikon chat di pojok kanan bawah. Fitur Chat DesaKita berjalan real-time dan mendukung kirim gambar serta kartu produk.',
+      'Anda bisa langsung menekan tombol Chat Penjual di halaman produk atau halaman toko, atau membuka ikon chat di pojok kanan bawah. Fitur Chat DesaKita berjalan real-time dan mendukung kirim gambar serta kartu produk.',
   },
   {
     category: 'Pembeli',
@@ -96,17 +89,8 @@ const faqList = [
   },
 ];
 
-const TEAM_THEMES = [
-  { card: 'border-blue-100 bg-blue-50/40', role: 'text-blue-600' },
-  { card: 'border-emerald-100 bg-emerald-50/40', role: 'text-emerald-600' },
-  { card: 'border-amber-100 bg-amber-50/40', role: 'text-amber-600' },
-  { card: 'border-violet-100 bg-violet-50/40', role: 'text-violet-600' },
-  { card: 'border-rose-100 bg-rose-50/40', role: 'text-rose-600' },
-];
-
 export default function TentangDesaKita() {
   const [activeCategory, setActiveCategory] = useState('Semua');
-  const [openIndex, setOpenIndex] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -126,126 +110,117 @@ export default function TentangDesaKita() {
     });
   }, [activeCategory, searchQuery]);
 
-  const handleToggleFaq = (index) => {
-    setOpenIndex((prev) => (prev === index ? null : index));
-  };
-
   return (
     <CareLayout
       title="Tentang DesaKita"
-      subtitle="Mengenal visi marketplace UMKM desa, tim pengembang Node5, dan jawaban atas pertanyaan umum."
+      subtitle="Mengenal visi marketplace UMKM desa, tim pengembang Node5, dan jawaban atas pertanyaan umum"
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >
-      {/* Ringkasan & Logo Node5 */}
       {!searchQuery && (
         <>
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-8 border-b border-neutral-200">
+          {/* Ringkasan & Logo Node5 */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-8 border-b border-slate-200/80">
             <div className="lg:col-span-8">
-              <h2 className="text-xl sm:text-2xl font-bold text-primary-500 leading-snug tracking-tight">
-                Menghubungkan produk UMKM desa dengan pembeli secara langsung.
+              <h2 className="text-[19px] sm:text-[21px] font-semibold text-[#082567] leading-[1.35] tracking-[-0.015em]">
+                Menghubungkan produk UMKM desa dengan pembeli secara langsung
               </h2>
-              <p className="mt-3 text-body-2 text-neutral-500 leading-7">
+              <p className="mt-3 text-[14.5px] text-slate-600 leading-[1.8] text-justify">
                 DesaKita adalah platform marketplace digital yang dibangun oleh{' '}
-                <strong className="font-semibold text-neutral-500">Node5</strong> selaku
-                tim development di baliknya. Platform ini dirancang untuk memudahkan warga
+                <span className="font-medium text-slate-900">Node5</span> selaku tim
+                pengembang di baliknya. Platform ini dirancang untuk memudahkan warga
                 desa, petani, dan pelaku UMKM memasarkan produk serta jasanya secara lebih
                 luas.
               </p>
-              <div className="mt-5 flex flex-wrap items-center gap-5 text-body-2">
+              <div className="mt-5 flex flex-wrap items-center gap-6 text-[14px]">
                 <Link
                   to="/beranda"
-                  className="font-semibold text-primary-400 hover:underline"
+                  className="font-medium text-[#0046B8] hover:underline"
                 >
-                  Lihat Katalog Produk →
+                  Lihat katalog produk &rarr;
                 </Link>
                 <a
                   href="#faq"
-                  className="text-neutral-400 hover:text-primary-400 hover:underline"
+                  className="font-normal text-slate-500 hover:text-[#082567] transition-colors duration-150"
                 >
-                  Pertanyaan Umum (FAQ)
+                  Pertanyaan umum
                 </a>
               </div>
             </div>
 
-            <div className="lg:col-span-4 flex items-center justify-center">
+            <div className="lg:col-span-4 flex items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50/70 p-6">
               <img
                 src={node5Logo}
                 alt="Logo Tim Development Node5"
-                className="w-full max-w-[200px] h-auto object-contain"
+                className="w-full max-w-[168px] h-auto object-contain"
               />
             </div>
           </section>
 
           {/* Tim Development Node5 */}
-          <section className="py-8 border-b border-neutral-200">
-            <h2 className="text-lg font-bold text-primary-500">
-              Tim Development Node5
-            </h2>
-            <p className="mt-2 text-body-2 text-neutral-400 leading-7">
-              Proyek ini lahir dari kebutuhan sederhana: banyak produk unggulan desa
-              memiliki kualitas bagus, tetapi belum punya ruang digital yang rapi untuk
-              menampilkan katalog, profil usaha, dan kontak penjual. Node5 membangun
-              DesaKita mulai dari riset kebutuhan pengguna, desain antarmuka, struktur
-              basis data, hingga integrasi layanan backend.
+          <section className="py-8 border-b border-slate-200/80">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-[17px] font-semibold text-[#082567] tracking-[-0.015em]">
+                Tim pengembang Node5
+              </h2>
+              <span className="text-[12px] text-slate-400 tabular-nums">
+                {node5Team.length} anggota
+              </span>
+            </div>
+            <p className="mt-2 text-[14.5px] text-slate-500 leading-[1.75] max-w-[64ch] text-justify">
+              Dibangun mulai dari riset kebutuhan pengguna, desain antarmuka, perancangan
+              basis data, hingga integrasi layanan pembayaran dan analitik eksekutif.
             </p>
 
-            <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-              {node5Team.map((member, idx) => {
-                const theme = TEAM_THEMES[idx % TEAM_THEMES.length];
-                return (
-                  <div
-                    key={idx}
-                    className={`flex flex-col rounded-2xl border p-3 text-center transition hover:-translate-y-0.5 ${theme.card}`}
-                  >
-                    <div className="w-full aspect-[4/3] rounded-xl bg-white border border-slate-200/70 overflow-hidden flex items-center justify-center text-slate-400 text-body-3 font-medium">
-                      {member.photo ? (
-                        <img
-                          src={member.photo}
-                          alt={member.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span>Foto {member.name}</span>
-                      )}
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {node5Team.map((member) => (
+                <article
+                  key={member.name}
+                  className="rounded-xl border border-slate-200/80 bg-white p-5 transition-colors duration-150 hover:border-slate-300"
+                >
+                  <div className="flex items-start gap-3.5">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EEF3FC] text-[12px] font-semibold text-[#082567] tracking-wide">
+                      {member.initials}
                     </div>
-                    <h3 className="mt-2.5 text-body-2 font-bold text-slate-900">
-                      {member.name}
-                    </h3>
-                    <p className={`text-[12px] font-semibold ${theme.role}`}>
-                      {member.role}
-                    </p>
-                    <p className="mt-1 text-[11.5px] text-slate-500 leading-relaxed">
-                      {member.note}
-                    </p>
+                    <div className="min-w-0">
+                      <h3 className="text-[14.5px] font-semibold text-[#082567] leading-snug">
+                        {member.name}
+                      </h3>
+                      <p className="mt-0.5 text-[12.5px] text-slate-500">
+                        {member.university}
+                      </p>
+                    </div>
                   </div>
-                );
-              })}
+
+                  <p className="mt-3.5 pt-3 border-t border-slate-100 text-[12.5px] text-slate-600 leading-[1.65]">
+                    {member.roles.join(' · ')}
+                  </p>
+                </article>
+              ))}
             </div>
           </section>
         </>
       )}
 
-      {/* FAQ */}
+      {/* FAQ — Selalu Terbuka */}
       <section id="faq" className={searchQuery ? '' : 'pt-8 scroll-mt-24'}>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className="text-lg font-bold text-primary-500">Pertanyaan Umum</h2>
+          <h2 className="text-[17px] font-semibold text-[#082567] tracking-[-0.015em]">
+            Pertanyaan umum
+          </h2>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100/80 p-1">
             {faqCategories.map((category) => {
               const isActive = activeCategory === category;
               return (
                 <button
                   key={category}
                   type="button"
-                  onClick={() => {
-                    setActiveCategory(category);
-                    setOpenIndex(0);
-                  }}
-                  className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition cursor-pointer ${
+                  onClick={() => setActiveCategory(category)}
+                  className={`rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0046B8]/30 ${
                     isActive
-                      ? 'bg-cyan-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-cyan-50 hover:text-cyan-700'
+                      ? 'bg-white text-[#082567] shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
                   {category}
@@ -256,55 +231,38 @@ export default function TentangDesaKita() {
         </div>
 
         {filteredFaqs.length === 0 ? (
-          <p className="py-8 text-body-2 text-neutral-400">
-            Tidak ditemukan pertanyaan yang cocok dengan "{searchQuery}".
-          </p>
+          <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/70 px-6 py-8 text-center">
+            <p className="text-[14.5px] font-medium text-slate-700">
+              Tidak ditemukan pertanyaan yang cocok dengan &ldquo;{searchQuery}&rdquo;
+            </p>
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="mt-2 cursor-pointer text-[14px] font-medium text-[#0046B8] hover:underline"
+            >
+              Tampilkan semua pertanyaan
+            </button>
+          </div>
         ) : (
-          <ul className="mt-4 divide-y divide-neutral-200 border-t border-neutral-200">
-            {filteredFaqs.map((item, idx) => {
-              const isOpen = Boolean(searchQuery.trim()) || openIndex === idx;
-              return (
-                <li key={item.question}>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleFaq(idx)}
-                    aria-expanded={isOpen}
-                    className="w-full flex items-center justify-between gap-4 py-4 text-left cursor-pointer group"
-                  >
-                    <span
-                      className={`text-body-2 font-medium transition ${
-                        isOpen
-                          ? 'text-primary-500 font-semibold'
-                          : 'text-neutral-500 group-hover:text-primary-400'
-                      }`}
-                    >
+          <div className="mt-5 divide-y divide-slate-200/80 border-t border-slate-200/80">
+            {filteredFaqs.map((item, idx) => (
+              <article key={item.question} className="py-7">
+                <div className="flex items-baseline gap-3.5">
+                  <span className="text-[12px] font-semibold text-[#0046B8] tabular-nums shrink-0">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <div className="min-w-0 max-w-[66ch]">
+                    <h3 className="text-[16px] font-semibold text-[#082567] tracking-[-0.01em] leading-[1.4]">
                       {item.question}
-                    </span>
-                    <svg
-                      className={`w-4 h-4 text-neutral-400 shrink-0 transition-transform ${
-                        isOpen ? 'rotate-90 text-primary-400' : ''
-                      }`}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="m8.25 4.5 7.5 7.5-7.5 7.5"
-                      />
-                    </svg>
-                  </button>
-                  {isOpen && (
-                    <p className="pb-5 pr-6 text-body-2 text-neutral-400 leading-7">
+                    </h3>
+                    <p className="mt-2.5 text-[14.5px] text-slate-600 leading-[1.8] text-justify">
                       {item.answer}
                     </p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
         )}
       </section>
     </CareLayout>

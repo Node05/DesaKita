@@ -179,17 +179,7 @@ const SECTIONS = [
   },
 ];
 
-const ACCENT_DOTS = [
-  'bg-blue-500',
-  'bg-emerald-500',
-  'bg-violet-500',
-  'bg-amber-500',
-  'bg-cyan-500',
-  'bg-rose-500',
-];
-
 export default function SyaratKetentuan() {
-  const [openIds, setOpenIds] = useState([SECTIONS[0].id]);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -207,128 +197,85 @@ export default function SyaratKetentuan() {
     );
   }, [searchQuery]);
 
-  const allOpen = openIds.length === SECTIONS.length;
-
-  const toggleSection = (id) => {
-    setOpenIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  const toggleAll = () => {
-    setOpenIds(allOpen ? [] : SECTIONS.map((sec) => sec.id));
-  };
-
   return (
     <CareLayout
       title="Syarat & Ketentuan"
-      subtitle="Aturan penggunaan layanan, pembayaran QRIS otomatis, chat dalam aplikasi, dan perlindungan transaksi di DesaKita."
+      subtitle="Aturan penggunaan layanan, pembayaran QRIS otomatis, chat dalam aplikasi, dan perlindungan transaksi di DesaKita"
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >
-      <div className="pb-5 flex flex-wrap items-center justify-between gap-2 text-body-3 text-neutral-400">
+      <div className="pb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
         <span>Terakhir diperbarui: 9 Desember 2026</span>
-        <button
-          type="button"
-          onClick={toggleAll}
-          className="font-semibold text-primary-400 hover:underline cursor-pointer"
-        >
-          {allOpen ? 'Tutup semua pasal' : 'Buka semua pasal'}
-        </button>
+        <span className="tabular-nums text-slate-400">
+          {filteredSections.length} pasal
+        </span>
       </div>
 
       {filteredSections.length === 0 ? (
-        <p className="py-8 text-body-2 text-neutral-400">
-          Tidak ditemukan pasal yang cocok dengan "{searchQuery}".
-        </p>
+        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-6 py-8 text-center">
+          <p className="text-sm font-medium text-slate-700">
+            Tidak ditemukan pasal yang cocok dengan &ldquo;{searchQuery}&rdquo;
+          </p>
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="mt-2 cursor-pointer text-sm font-medium text-[#0046B8] hover:underline"
+          >
+            Tampilkan semua pasal
+          </button>
+        </div>
       ) : (
-        <ul className="divide-y divide-slate-200 border-t border-slate-200">
-          {filteredSections.map((sec, idx) => {
-            const isOpen = Boolean(searchQuery.trim()) || openIds.includes(sec.id);
-            const dotColor = ACCENT_DOTS[idx % ACCENT_DOTS.length];
+        <div className="divide-y divide-slate-200/80 border-t border-slate-200/80">
+          {filteredSections.map((sec) => (
+            <section key={sec.id} id={sec.id} className="py-7 scroll-mt-24 max-w-[68ch]">
+              <h2 className="text-[16.5px] font-semibold text-[#082567] tracking-[-0.01em] leading-[1.4]">
+                {sec.title}
+              </h2>
 
-            return (
-              <li key={sec.id} id={sec.id} className="scroll-mt-24">
-                <button
-                  type="button"
-                  onClick={() => toggleSection(sec.id)}
-                  aria-expanded={isOpen}
-                  className="w-full flex items-center justify-between gap-4 py-4 text-left cursor-pointer group"
-                >
-                  <span className="flex items-center gap-3 min-w-0">
-                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor}`} />
-                    <span
-                      className={`text-body-2 transition ${
-                        isOpen
-                          ? 'text-primary-500 font-semibold'
-                          : 'font-medium text-slate-700 group-hover:text-primary-400'
-                      }`}
-                    >
-                      {sec.title}
-                    </span>
-                  </span>
-                  <svg
-                    className={`w-4 h-4 text-neutral-400 shrink-0 transition-transform ${
-                      isOpen ? 'rotate-90 text-primary-400' : ''
-                    }`}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="m8.25 4.5 7.5 7.5-7.5 7.5"
-                    />
-                  </svg>
-                </button>
+              <div className="mt-3 text-[14.5px] text-slate-600 leading-[1.8] text-justify">
+                {sec.intro && <p className="mb-3">{sec.intro}</p>}
 
-                {isOpen && (
-                  <div className="pb-5 pr-4 text-body-2 text-neutral-400 leading-7">
-                    {sec.intro && <p className="mb-3">{sec.intro}</p>}
+                <ol className="space-y-2.5 list-decimal pl-5 marker:text-slate-400 marker:font-medium">
+                  {sec.items.map((text, itemIdx) => (
+                    <li key={itemIdx} className="pl-1">
+                      {text}
+                    </li>
+                  ))}
+                </ol>
 
-                    <ol className="space-y-2 list-decimal pl-5 marker:text-neutral-400">
-                      {sec.items.map((text, itemIdx) => (
-                        <li key={itemIdx} className="pl-1">
-                          {text}
-                        </li>
-                      ))}
-                    </ol>
-
-                    {sec.contact && (
-                      <div className="mt-4">
-                        <p className="font-semibold text-primary-500">
-                          Kanal Layanan Bantuan DesaKita:
-                        </p>
-                        <p>
-                          Email:{' '}
-                          <a
-                            href="mailto:halo@desakita.id"
-                            className="text-primary-400 hover:underline"
-                          >
-                            halo@desakita.id
-                          </a>
-                        </p>
-                        <p>WhatsApp: +62 812-3456-7890 (Senin – Sabtu, 08.00 – 17.00 WIB)</p>
-                        <p>
-                          Informasi &amp; FAQ:{' '}
-                          <Link to="/tentang" className="text-primary-400 hover:underline">
-                            Tentang DesaKita
-                          </Link>
-                        </p>
-                      </div>
-                    )}
+                {sec.contact && (
+                  <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 text-xs space-y-1">
+                    <p className="font-semibold text-[#082567]">
+                      Kanal layanan bantuan DesaKita
+                    </p>
+                    <p>
+                      Email:{' '}
+                      <a
+                        href="mailto:halo@desakita.id"
+                        className="font-medium text-[#0046B8] hover:underline"
+                      >
+                        halo@desakita.id
+                      </a>
+                    </p>
+                    <p className="tabular-nums">
+                      WhatsApp: +62 812-3456-7890 (Senin – Sabtu, 08.00 – 17.00 WIB)
+                    </p>
+                    <p>
+                      Informasi &amp; FAQ:{' '}
+                      <Link to="/tentang" className="font-medium text-[#0046B8] hover:underline">
+                        Tentang DesaKita
+                      </Link>
+                    </p>
                   </div>
                 )}
-              </li>
-            );
-          })}
-        </ul>
+              </div>
+            </section>
+          ))}
+        </div>
       )}
 
-      <p className="mt-8 pt-6 border-t border-neutral-200 text-body-3 text-neutral-400">
-        DesaKita – Dukung Produk Lokal, Majukan Ekonomi Desa.
+      <p className="mt-6 pt-6 border-t border-slate-200/80 text-xs text-slate-500">
+        DesaKita — Dukung produk lokal, majukan ekonomi desa
       </p>
     </CareLayout>
   );

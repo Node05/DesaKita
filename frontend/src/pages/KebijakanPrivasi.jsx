@@ -63,17 +63,7 @@ const SECTIONS = [
   },
 ];
 
-const PRIVACY_DOTS = [
-  'bg-rose-500',
-  'bg-blue-500',
-  'bg-emerald-500',
-  'bg-violet-500',
-  'bg-amber-500',
-  'bg-cyan-500',
-];
-
 export default function KebijakanPrivasi() {
-  const [openId, setOpenId] = useState(SECTIONS[0].id);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -93,77 +83,61 @@ export default function KebijakanPrivasi() {
   return (
     <CareLayout
       title="Kebijakan Privasi"
-      subtitle="Penjelasan transparan mengenai pengumpulan, penggunaan, dan perlindungan data pribadi Anda di DesaKita."
+      subtitle="Penjelasan transparan mengenai pengumpulan, penggunaan, dan perlindungan data pribadi Anda di DesaKita"
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >
-      <p className="pb-5 text-body-3 text-neutral-400">
-        Terakhir diperbarui: 9 Desember 2026 • Melengkapi{' '}
-        <Link to="/syarat-ketentuan" className="text-primary-400 hover:underline">
+      <p className="pb-5 text-xs text-slate-500">
+        Terakhir diperbarui: 9 Desember 2026 &middot; Melengkapi{' '}
+        <Link to="/syarat-ketentuan" className="font-medium text-[#0046B8] hover:underline">
           Syarat &amp; Ketentuan
         </Link>
         .
       </p>
 
       {filteredSections.length === 0 ? (
-        <p className="py-8 text-body-2 text-neutral-400">
-          Tidak ditemukan topik yang cocok dengan "{searchQuery}".
-        </p>
+        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-6 py-8 text-center">
+          <p className="text-sm font-medium text-slate-700">
+            Tidak ditemukan topik yang cocok dengan &ldquo;{searchQuery}&rdquo;
+          </p>
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="mt-2 cursor-pointer text-sm font-medium text-[#0046B8] hover:underline"
+          >
+            Tampilkan semua topik
+          </button>
+        </div>
       ) : (
-        <ul className="divide-y divide-slate-200 border-t border-slate-200">
+        <div className="divide-y divide-slate-200/80 border-t border-slate-200/80">
           {filteredSections.map((sec, idx) => {
-            const isOpen = Boolean(searchQuery.trim()) || openId === sec.id;
-            const dotColor = PRIVACY_DOTS[idx % PRIVACY_DOTS.length];
+            const secNum = String(
+              SECTIONS.findIndex((s) => s.id === sec.id) + 1 || idx + 1
+            ).padStart(2, '0');
             return (
-              <li key={sec.id}>
-                <button
-                  type="button"
-                  onClick={() => setOpenId(isOpen ? '' : sec.id)}
-                  aria-expanded={isOpen}
-                  className="w-full flex items-center justify-between gap-4 py-4 text-left cursor-pointer group"
-                >
-                  <span className="flex items-center gap-3 min-w-0">
-                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor}`} />
-                    <span
-                      className={`text-body-2 transition ${
-                        isOpen
-                          ? 'text-primary-500 font-semibold'
-                          : 'font-medium text-slate-700 group-hover:text-primary-400'
-                      }`}
-                    >
-                      {sec.title}
-                    </span>
+              <section key={sec.id} id={sec.id} className="py-7 scroll-mt-24 max-w-[68ch]">
+                <h2 className="flex items-baseline gap-3.5 text-[16.5px] font-semibold text-[#082567] tracking-[-0.01em] leading-[1.4]">
+                  <span className="text-[12px] font-semibold text-[#0046B8] tabular-nums shrink-0">
+                    {secNum}
                   </span>
-                  <svg
-                    className={`w-4 h-4 text-neutral-400 shrink-0 transition-transform ${
-                      isOpen ? 'rotate-90 text-primary-400' : ''
-                    }`}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    viewBox="0 0 24 24"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                  </svg>
-                </button>
-                {isOpen && (
-                  <ul className="pb-5 pr-4 space-y-2 list-disc pl-5 text-body-2 text-neutral-400 leading-7 marker:text-neutral-300">
-                    {sec.items.map((text) => (
-                      <li key={text} className="pl-1">
-                        {text}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
+                  <span>{sec.title}</span>
+                </h2>
+                <ul className="mt-3 pl-9 space-y-2.5 list-disc text-[14.5px] text-slate-600 leading-[1.8] text-justify marker:text-slate-300">
+                  {sec.items.map((text) => (
+                    <li key={text} className="pl-1">
+                      {text}
+                    </li>
+                  ))}
+                </ul>
+              </section>
             );
           })}
-        </ul>
+        </div>
       )}
 
-      <p className="mt-8 pt-6 border-t border-neutral-200 text-body-3 text-neutral-400">
+      <p className="mt-6 pt-6 border-t border-slate-200/80 text-xs text-slate-500">
         Pertanyaan soal data pribadi? Hubungi{' '}
-        <a href="mailto:halo@desakita.id" className="text-primary-400 hover:underline">
+        <a href="mailto:halo@desakita.id" className="font-medium text-[#0046B8] hover:underline">
           halo@desakita.id
         </a>
         .

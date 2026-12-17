@@ -2,7 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../components/layout/AuthLayout';
 import Input from '../../components/ui/Input';
-import { createMyUmkm, getMyUmkm, saveAuthSession } from '../../services/api';
+import CustomSelect from '../../components/ui/CustomSelect';
+import {
+  createMyUmkm,
+  getCategories,
+  getMyUmkm,
+  saveAuthSession,
+} from '../../services/api';
 
 export default function BukaToko() {
   const navigate = useNavigate();
@@ -12,6 +18,7 @@ export default function BukaToko() {
     whatsapp: '',
     alamat: '',
   });
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -25,6 +32,19 @@ export default function BukaToko() {
         }
       })
       .catch(() => {});
+
+    getCategories()
+      .then((list) => {
+        if (!active || !Array.isArray(list)) return;
+        const sorted = [...list].sort((a, b) =>
+          String(a.name || '').localeCompare(String(b.name || ''), 'id', {
+            sensitivity: 'base',
+          })
+        );
+        setCategories(sorted);
+      })
+      .catch(() => {});
+
     return () => {
       active = false;
     };
@@ -132,16 +152,35 @@ export default function BukaToko() {
           error={fieldErrors.namaToko}
         />
 
-        <Input
-          label="Kategori Usaha"
-          type="text"
-          name="kategori"
-          placeholder="Makanan berat, camilan pedas...."
-          value={formData.kategori}
-          onChange={handleChange}
-          disabled={loading}
-          error={fieldErrors.kategori}
-        />
+        <div className="flex flex-col gap-1.5 w-full">
+          <label className="text-body-2 leading-[18px] font-primary font-semibold text-neutral-500">
+            Kategori Usaha
+          </label>
+          <CustomSelect
+            value={formData.kategori}
+            onChange={(val) => {
+              setFormData((prev) => ({ ...prev, kategori: val }));
+              if (error) setError('');
+              if (fieldErrors.kategori) {
+                setFieldErrors((prev) => ({ ...prev, kategori: '' }));
+              }
+            }}
+            searchable
+            placeholder="Pilih kategori usaha"
+            searchPlaceholder="Cari kategori usaha..."
+            className="w-full"
+            menuWidthClass="min-w-full"
+            options={categories.map((cat) => ({
+              value: cat.name,
+              label: cat.name,
+            }))}
+          />
+          {fieldErrors.kategori && (
+            <span className="text-[12px] font-primary text-red-600">
+              {fieldErrors.kategori}
+            </span>
+          )}
+        </div>
 
         <Input
           label="Nomor WhatsApp Toko"
